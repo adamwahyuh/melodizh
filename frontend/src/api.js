@@ -36,9 +36,8 @@ export async function api(path, { body, method } = {}) {
   return data
 }
 
-export async function login(username, password) {
-  const { accessToken } = await api('/auth/login', { body: { username, password } })
+// Students and teachers sign in on separate pages; there is no self-registration (teachers create student accounts).
+export async function login(username, password, teacher = false) {
+  const { accessToken } = await api(teacher ? '/auth/teacher/login' : '/auth/login', { body: { username, password } })
   localStorage.setItem(TOKEN_KEY, accessToken)
 }
-
-export const register = (username, password) => api('/auth/register', { body: { username, password } })

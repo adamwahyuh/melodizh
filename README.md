@@ -13,8 +13,12 @@ cd backend && dotnet run        # http://localhost:5148 (database & migrasi dibu
 cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
 
-Akun guru dibuat otomatis dari `backend/appsettings.json` (`Teacher`, default `guru` / `guru1234`; **ganti password-nya**).
-Murid membuat akun sendiri lewat **Daftar Baru**.
+Akun guru dibuat otomatis (seed) dari `backend/appsettings.json` bagian `Teachers` (default `guru` / `guru1234`; **ganti password-nya**).
+Boleh lebih dari satu guru. Seed hanya membuat akun yang belum ada; password guru yang sudah ada tidak diubah.
+
+- **Guru** masuk di `/login/teacher`, lalu buka menu **Murid** untuk membuat kelas dan akun murid
+  (nama lengkap, username, password), memindahkan murid antar kelas, mengganti password, atau menghapus akun.
+- **Murid** masuk di `/login`. Murid **tidak bisa mendaftar sendiri**; akunnya dibuat oleh guru.
 
 ## Menambah lagu
 

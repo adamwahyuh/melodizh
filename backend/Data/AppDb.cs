@@ -1,15 +1,15 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Melodizh.Api.Data;
 
-public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<IdentityUser>(options)
+public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>(options)
 {
     public DbSet<Song> Songs => Set<Song>();
     public DbSet<LyricLine> LyricLines => Set<LyricLine>();
     public DbSet<Blank> Blanks => Set<Blank>();
     public DbSet<Attempt> Attempts => Set<Attempt>();
+    public DbSet<Classroom> Classrooms => Set<Classroom>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -18,5 +18,9 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<Identity
         b.Entity<Blank>().Property(x => x.Tense).HasConversion<string>();
         b.Entity<Blank>().PrimitiveCollection(x => x.Options); // stored as JSON column
         b.Entity<Attempt>().HasIndex(x => new { x.UserId, x.BlankId });
+        b.Entity<Classroom>().HasIndex(x => x.Name).IsUnique();
+        b.Entity<Classroom>().Property(x => x.Name).UseCollation("NOCASE"); // "Kelas 1A" == "kelas 1a"
+        // deleting a class keeps its students, they just become "tanpa kelas"
+        b.Entity<AppUser>().HasOne(x => x.Classroom).WithMany(x => x.Students).OnDelete(DeleteBehavior.SetNull);
     }
 }

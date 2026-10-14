@@ -31,6 +31,8 @@ public static class SongImporter
         return string.Join(' ', words);
     }
 
+    public static string SongsDir(string contentRoot) => Path.Combine(contentRoot, "Data", "songs");
+
     public static async Task ImportAll(AppDb db, string dir)
     {
         foreach (var path in Directory.GetFiles(dir, "*.json")) await Import(db, path);

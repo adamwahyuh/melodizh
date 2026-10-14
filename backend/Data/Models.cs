@@ -2,6 +2,21 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Melodizh.Api.Data;
 
+// Students are created by a teacher (kids can't register themselves); teachers are seeded from appsettings.
+public class AppUser : IdentityUser
+{
+    public string FullName { get; set; } = "";
+    public int? ClassroomId { get; set; }
+    public Classroom? Classroom { get; set; }
+}
+
+public class Classroom
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public List<AppUser> Students { get; set; } = [];
+}
+
 public enum Tense { SimplePresent, SimplePast, PresentPerfect, PresentContinuous, PastContinuous, SimpleFuture }
 
 public class Song
@@ -41,7 +56,7 @@ public class Attempt
 {
     public int Id { get; set; }
     public string UserId { get; set; } = "";
-    public IdentityUser User { get; set; } = null!;
+    public AppUser User { get; set; } = null!;
     public int BlankId { get; set; }
     public Blank Blank { get; set; } = null!;
     public string GivenAnswer { get; set; } = "";

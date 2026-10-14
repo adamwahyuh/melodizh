@@ -51,3 +51,42 @@ export function shuffle(items) {
 }
 
 export const formatMs = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${Math.floor((ms % 1000) / 100)}`
+
+// ---- gamification: everything is derived from what /api/songs and /api/me/progress already return ----
+export const XP_PER_CORRECT = 10
+export const XP_PER_LEVEL = 100
+
+export function levelFor(xp) {
+  return { level: Math.floor(xp / XP_PER_LEVEL) + 1, xpInLevel: xp % XP_PER_LEVEL }
+}
+
+// songs: /api/songs rows; tenses: /api/me/progress rows (attempt counts, repeats included)
+export function gameStats(songs, tenses = []) {
+  const solved = songs.reduce((n, s) => n + s.correctBlanks, 0)
+  const total = songs.reduce((n, s) => n + s.totalBlanks, 0)
+  return {
+    solved,
+    total,
+    xp: solved * XP_PER_CORRECT,
+    songsDone: songs.filter((s) => s.totalBlanks > 0 && s.correctBlanks >= s.totalBlanks).length,
+    songsStarted: songs.filter((s) => s.correctBlanks > 0).length,
+    songCount: songs.length,
+    tensesMastered: tenses.filter((t) => t.total >= 5 && t.correct / t.total >= 0.8).length,
+  }
+}
+
+export const ACHIEVEMENTS = [
+  { id: 'first', title: 'Langkah Pertama', desc: 'Jawab 1 soal dengan benar', done: (s) => s.solved >= 1 },
+  { id: 'ten', title: 'Jitu!', desc: '10 soal benar', done: (s) => s.solved >= 10 },
+  { id: 'star', title: 'Bintang Panggung', desc: 'Dapat 3 bintang di 1 lagu', done: (s) => s.songsDone >= 1 },
+  { id: 'tense', title: 'Ahli Tense', desc: 'Kuasai 1 tense (≥80% benar, min. 5 soal)', done: (s) => s.tensesMastered >= 1 },
+  { id: 'explorer', title: 'Penjelajah', desc: 'Benar minimal 1 soal di setiap lagu', done: (s) => s.songCount > 0 && s.songsStarted >= s.songCount },
+  { id: 'half', title: 'Setengah Jalan', desc: 'Separuh dari semua soal benar', done: (s) => s.total > 0 && s.solved * 2 >= s.total },
+  { id: 'all', title: 'Raja Lagu', desc: 'Semua soal di semua lagu benar', done: (s) => s.total > 0 && s.solved >= s.total },
+]
+
+// The song to suggest next: one already started but not finished, else the first untouched one.
+export function nextSong(songs) {
+  const open = songs.filter((s) => s.correctBlanks < s.totalBlanks)
+  return open.find((s) => s.correctBlanks > 0) ?? open[0] ?? null
+}

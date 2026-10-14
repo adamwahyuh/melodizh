@@ -1,8 +1,10 @@
+import { ArrowLeft, Circle, Ear, Minus, Plus, Save, Timer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router'
 import { api } from '../api'
 import { formatMs } from '../lyrics'
 import { useYouTube } from '../useYouTube'
+import Loading from './Loading'
 
 // Defined outside SyncPage: the page re-renders every 100ms, which would remount (and drop clicks on) inline components.
 function TimeControl({ label, value, onNudge, onListen, canListen }) {
@@ -10,9 +12,9 @@ function TimeControl({ label, value, onNudge, onListen, canListen }) {
     <div className="sync-controls">
       <span className="small">{label}</span>
       <code>{formatMs(value)}</code>
-      <button className="btn tiny" onClick={() => onNudge(-250)} aria-label={`${label} mundur 0,25 detik`}>−</button>
-      <button className="btn tiny" onClick={() => onNudge(250)} aria-label={`${label} maju 0,25 detik`}>+</button>
-      <button className="btn tiny" onClick={onListen} disabled={!canListen}>▶ Dengar</button>
+      <button className="btn tiny" onClick={() => onNudge(-250)} aria-label={`${label} mundur 0,25 detik`}><Minus size={16} /></button>
+      <button className="btn tiny" onClick={() => onNudge(250)} aria-label={`${label} maju 0,25 detik`}><Plus size={16} /></button>
+      <button className="btn tiny" onClick={onListen} disabled={!canListen}><Ear size={16} /> Dengar</button>
     </div>
   )
 }
@@ -87,7 +89,7 @@ export default function SyncPage() {
   async function save() {
     try {
       await api(`/songs/${id}/timings`, { method: 'PUT', body: { timesMs: times, wordTimesMs: wordTimes } })
-      setMessage({ text: 'Tersimpan ✓ Waktu lirik sudah diperbarui.' })
+      setMessage({ text: 'Tersimpan. Waktu lirik sudah diperbarui.' })
       setCueIdx(null)
     } catch (e) {
       setMessage({ error: true, text: e.message })
@@ -95,13 +97,13 @@ export default function SyncPage() {
   }
 
   if (!me.isTeacher) return <p className="error">Halaman ini khusus guru.</p>
-  if (!song) return message ? <p className="error">{message.text}</p> : <p className="muted">Memuat...</p>
+  if (!song) return message ? <p className="error">{message.text}</p> : <Loading />
 
   return (
     <div className="player-page">
       <div className="player-head">
-        <Link to="/" className="back">← Daftar lagu</Link>
-        <h1>⏱ Atur Waktu: {song.title}</h1>
+        <Link to="/" className="back"><ArrowLeft size={18} /> Daftar lagu</Link>
+        <h1><Timer className="title-icon" /> Atur Waktu: {song.title}</h1>
       </div>
       <p className="muted">
         Klik <b>Mulai rekam</b>, lalu tekan <kbd>Spasi</kbd> (atau tombol <b>Tandai</b>) saat: <b>(1)</b> setiap baris mulai dinyanyikan, dan
@@ -114,11 +116,11 @@ export default function SyncPage() {
           <div className="video-wrap" ref={videoRef} />
           <p className="small muted">Posisi video: {formatMs(nowMs)}</p>
           <div className="row">
-            <button className="btn" onClick={start} disabled={!player}>⏺ Mulai rekam dari awal</button>
+            <button className="btn" onClick={start} disabled={!player}><Circle size={16} fill="#f05a5a" color="#f05a5a" /> Mulai rekam dari awal</button>
             <button className="btn primary big" onClick={mark} disabled={!cue}>
               {cue ? (cue.word ? `Tandai kata ___ (baris ${cue.i + 1})` : `Tandai awal baris ${cue.i + 1}`) : 'Tandai'}
             </button>
-            <button className="btn primary" onClick={save}>💾 Simpan</button>
+            <button className="btn primary" onClick={save}><Save size={18} /> Simpan</button>
           </div>
           {message && <p className={message.error ? 'error' : 'success'} role="status">{message.text}</p>}
         </div>

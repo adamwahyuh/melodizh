@@ -1,3 +1,4 @@
+import { ArrowLeft, CheckCircle2, Flame, HelpCircle, Lightbulb, Medal, Mic, Music, Play, RotateCcw } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -6,6 +7,7 @@ import { OPTION_STYLES, burst, celebrate, cheer, comfort } from '../fun'
 import { TENSES, blankToAsk, currentLineIndex, shuffle, splitLine, stars } from '../lyrics'
 import { playCorrect, playWrong } from '../sounds'
 import { YT_STATE, useYouTube } from '../useYouTube'
+import Loading from './Loading'
 import Mascot from './Mascot'
 import Stars from './Stars'
 
@@ -109,24 +111,31 @@ export default function PlayerPage() {
   }
 
   if (error) return <p className="error" role="alert">{error} <Link to="/">Kembali</Link></p>
-  if (!song) return <p className="muted">Memuat lagu...</p>
+  if (!song) return <Loading text="Memuat lagu..." />
 
   const blanks = song.lines.filter((l) => l.blank)
   const correctCount = Object.values(answered).filter((a) => a.isCorrect).length
+  const answeredCount = Object.keys(answered).length
 
   return (
     <div className="player-page">
       <div className="player-head">
-        <Link to="/" className="back">← Daftar lagu</Link>
+        <Link to="/" className="back"><ArrowLeft size={18} /> Daftar lagu</Link>
         <h1>{song.title}</h1>
         <AnimatePresence>
           {streak >= 2 && (
             <motion.span key={streak} className="streak" initial={{ scale: 0, rotate: -20 }} animate={{ scale: [1.6, 1], rotate: 0 }} exit={{ scale: 0 }}>
-              🔥 {streak}x berturut-turut!
+              <Flame size={18} /> {streak}x berturut-turut!
             </motion.span>
           )}
         </AnimatePresence>
-        <motion.span key={correctCount} className="score-pill" animate={{ scale: [1.3, 1] }}>✅ {correctCount} / {blanks.length}</motion.span>
+        <motion.span key={correctCount} className="score-pill" animate={{ scale: [1.3, 1] }}><CheckCircle2 size={18} /> {correctCount} / {blanks.length}</motion.span>
+      </div>
+      <div className="song-progress">
+        <div className="xp-bar" role="progressbar" aria-label="Soal terjawab" aria-valuenow={answeredCount} aria-valuemin={0} aria-valuemax={blanks.length}>
+          <div style={{ width: `${blanks.length ? (answeredCount / blanks.length) * 100 : 0}%` }} />
+        </div>
+        <span className="small muted">{answeredCount}/{blanks.length} soal</span>
       </div>
 
       <div className="player-layout">
@@ -142,7 +151,7 @@ export default function PlayerPage() {
               transition={{ repeat: Infinity, duration: 1.4 }}
               whileTap={{ scale: 0.92 }}
             >
-              {timeMs < 500 ? '🎤 Mulai Bernyanyi!' : '▶ Lanjutkan'}
+              {timeMs < 500 ? <><Mic size={22} /> Mulai Bernyanyi!</> : <><Play size={22} /> Lanjutkan</>}
             </motion.button>
           )}
 
@@ -159,10 +168,10 @@ export default function PlayerPage() {
               >
                 <div className="question-head">
                   <span className={`chip tense-${asking.blank.tense}`}>{TENSES[asking.blank.tense]?.label}</span>
-                  <span className="question-title">Kata apa yang hilang? 🤔</span>
+                  <span className="question-title"><HelpCircle size={20} /> Kata apa yang hilang?</span>
                 </div>
                 <p className="q-line"><LyricText line={asking} asking /></p>
-                <p className="hint">💡 {TENSES[asking.blank.tense]?.hint}</p>
+                <p className="hint"><Lightbulb size={16} /> {TENSES[asking.blank.tense]?.hint}</p>
                 <div className="options">
                   {asking.blank.options.map((o, i) => {
                     const style = OPTION_STYLES[i % OPTION_STYLES.length]
@@ -178,7 +187,7 @@ export default function PlayerPage() {
                         whileHover={{ scale: 1.05, rotate: i % 2 ? 1.5 : -1.5 }}
                         whileTap={{ scale: 0.9 }}
                       >
-                        <span className="shape" aria-hidden>{style.shape}</span>
+                        <style.Shape className="shape" size={18} fill="currentColor" aria-hidden />
                         {o}
                       </motion.button>
                     )
@@ -199,9 +208,14 @@ export default function PlayerPage() {
               >
                 <Mascot mood={feedback.isCorrect ? 'happy' : 'sad'} message={feedback.message} />
                 <p className="q-line"><LyricText line={feedback.line} result={feedback} /></p>
-                {!feedback.isCorrect && <p>Jawaban yang benar: <b className="answer-pop">{feedback.correctAnswer}</b></p>}
+                {!feedback.isCorrect && (
+                  <>
+                    <p>Jawaban yang benar: <b className="answer-pop">{feedback.correctAnswer}</b></p>
+                    <p className="hint"><Lightbulb size={16} /> {TENSES[feedback.tense]?.label}: {TENSES[feedback.tense]?.hint}</p>
+                  </>
+                )}
                 <motion.button className="btn primary big" onClick={next} autoFocus whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }}>
-                  Lanjut nyanyi ▶
+                  Lanjut nyanyi <Play size={20} />
                 </motion.button>
               </motion.section>
             )}
@@ -214,13 +228,14 @@ export default function PlayerPage() {
                 animate={{ opacity: 1, scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 12 }}
               >
-                <p className="summary-title">Lagu selesai! 🎤</p>
+                <p className="summary-title">Lagu selesai! <Mic className="title-icon" /></p>
                 <Stars count={stars(correctCount, blanks.length)} size="big" animate />
                 <p className="summary-score">Benar <b>{correctCount}</b> dari <b>{blanks.length}</b> soal</p>
-                <p>{correctCount === blanks.length ? 'Sempurna! Kamu juara! 🏆' : correctCount > 0 ? 'Bagus! Main lagi supaya dapat 3 bintang ⭐' : 'Ayo coba lagi, kamu pasti bisa! 💪'}</p>
+                <p>{correctCount === blanks.length ? 'Sempurna! Kamu juara!' : correctCount > 0 ? 'Bagus! Main lagi supaya dapat 3 bintang.' : 'Ayo coba lagi, kamu pasti bisa!'}</p>
                 <div className="row">
-                  <motion.button className="btn primary big" onClick={restart} whileTap={{ scale: 0.92 }}>🔁 Main lagi</motion.button>
-                  <Link className="btn big" to="/">🎵 Lagu lain</Link>
+                  <motion.button className="btn primary big" onClick={restart} whileTap={{ scale: 0.92 }}><RotateCcw size={20} /> Main lagi</motion.button>
+                  <Link className="btn big" to="/"><Music size={20} /> Lagu lain</Link>
+                  <Link className="btn big" to="/progress"><Medal size={20} /> Lencanaku</Link>
                 </div>
               </motion.section>
             )}

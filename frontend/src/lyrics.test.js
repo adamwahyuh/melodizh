@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blankToAsk, currentLineIndex, formatMs, shuffle, splitLine, stars } from './lyrics.js'
+import { ACHIEVEMENTS, blankToAsk, currentLineIndex, formatMs, gameStats, levelFor, nextSong, shuffle, splitLine, stars } from './lyrics.js'
 
 test('splitLine keeps punctuation outside the blank', () => {
   assert.deepEqual(splitLine('Pussycat, pussycat, where have you been?', 5), { before: 'Pussycat, pussycat, where have you ', word: 'been', after: '?' })
@@ -47,4 +47,24 @@ test('shuffle keeps items', () => {
 test('formatMs', () => {
   assert.equal(formatMs(0), '0:00.0')
   assert.equal(formatMs(65432), '1:05.4')
+})
+
+test('levelFor: 100 XP per level', () => {
+  assert.deepEqual(levelFor(0), { level: 1, xpInLevel: 0 })
+  assert.deepEqual(levelFor(250), { level: 3, xpInLevel: 50 })
+})
+
+test('gameStats + achievements + nextSong come from song/tense progress', () => {
+  const songs = [
+    { id: 1, totalBlanks: 4, correctBlanks: 4 },
+    { id: 2, totalBlanks: 8, correctBlanks: 2 },
+    { id: 3, totalBlanks: 6, correctBlanks: 0 },
+  ]
+  const s = gameStats(songs, [{ tense: 'SimplePast', total: 5, correct: 4 }, { tense: 'SimplePresent', total: 2, correct: 2 }])
+  assert.deepEqual(s, { solved: 6, total: 18, xp: 60, songsDone: 1, songsStarted: 2, songCount: 3, tensesMastered: 1 })
+  assert.deepEqual(ACHIEVEMENTS.filter((a) => a.done(s)).map((a) => a.id), ['first', 'star', 'tense'])
+  assert.equal(nextSong(songs).id, 2) // started but unfinished beats untouched
+  assert.equal(nextSong([songs[0], songs[2]]).id, 3)
+  assert.equal(nextSong([songs[0]]), null)
+  assert.equal(ACHIEVEMENTS.filter((a) => a.done(gameStats([]))).length, 0)
 })
