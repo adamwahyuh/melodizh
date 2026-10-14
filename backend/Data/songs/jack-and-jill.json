@@ -1,0 +1,251 @@
+{
+  "title": "Jack and Jill",
+  "artist": "Mother Goose Club",
+  "youtubeId": "GeAHlhAfw2E",
+  "lines": [
+    {
+      "t": 49300,
+      "text": "Jack and Jill went up the hill",
+      "blank": {
+        "word": 3,
+        "at": 50640,
+        "answer": "went",
+        "tense": "SimplePast",
+        "options": [
+          "go",
+          "goes",
+          "went",
+          "gone"
+        ]
+      }
+    },
+    {
+      "t": 51900,
+      "text": "To fetch a pail of water"
+    },
+    {
+      "t": 55100,
+      "text": "Jack fell down",
+      "blank": {
+        "word": 1,
+        "at": 55680,
+        "answer": "fell",
+        "tense": "SimplePast",
+        "options": [
+          "fall",
+          "falls",
+          "fell",
+          "fallen"
+        ]
+      }
+    },
+    {
+      "t": 56400,
+      "text": "and broke his crown",
+      "blank": {
+        "word": 1,
+        "at": 56800,
+        "answer": "broke",
+        "tense": "SimplePast",
+        "options": [
+          "break",
+          "breaks",
+          "broke",
+          "broken"
+        ]
+      }
+    },
+    {
+      "t": 57600,
+      "text": "And Jill came tumbling after"
+    },
+    {
+      "t": 68400,
+      "text": "Up Jack got, and home did trot",
+      "blank": {
+        "word": 2,
+        "at": 69280,
+        "answer": "got",
+        "tense": "SimplePast",
+        "options": [
+          "get",
+          "gets",
+          "got",
+          "getting"
+        ]
+      }
+    },
+    {
+      "t": 71100,
+      "text": "As fast as he could caper"
+    },
+    {
+      "t": 74100,
+      "text": "And went to bed to mend his head",
+      "blank": {
+        "word": 1,
+        "at": 74400,
+        "answer": "went",
+        "tense": "SimplePast",
+        "options": [
+          "go",
+          "went",
+          "goes",
+          "going"
+        ]
+      }
+    },
+    {
+      "t": 78300,
+      "text": "With vinegar and brown paper"
+    },
+    {
+      "t": 90300,
+      "text": "Jill came in",
+      "blank": {
+        "word": 1,
+        "at": 90960,
+        "answer": "came",
+        "tense": "SimplePast",
+        "options": [
+          "come",
+          "comes",
+          "came",
+          "coming"
+        ]
+      }
+    },
+    {
+      "t": 95800,
+      "text": "She jumped for joy to see the boy",
+      "blank": {
+        "word": 1,
+        "at": 96320,
+        "answer": "jumped",
+        "tense": "SimplePast",
+        "options": [
+          "jump",
+          "jumps",
+          "jumped",
+          "jumping"
+        ]
+      }
+    },
+    {
+      "t": 100200,
+      "text": "All healed from his disaster"
+    },
+    {
+      "t": 109300,
+      "text": "Jill and Jack, they made a pact",
+      "blank": {
+        "word": 4,
+        "at": 111040,
+        "answer": "made",
+        "tense": "SimplePast",
+        "options": [
+          "make",
+          "made",
+          "makes",
+          "making"
+        ]
+      }
+    },
+    {
+      "t": 119200,
+      "text": "And make a safer pathway"
+    },
+    {
+      "t": 125000,
+      "text": "With stones and sticks and mud and bricks"
+    },
+    {
+      "t": 127700,
+      "text": "They built with careful timing",
+      "blank": {
+        "word": 1,
+        "at": 128640,
+        "answer": "built",
+        "tense": "SimplePast",
+        "options": [
+          "build",
+          "builds",
+          "built",
+          "building"
+        ]
+      }
+    },
+    {
+      "t": 131200,
+      "text": "Steps to guide them up the side"
+    },
+    {
+      "t": 144500,
+      "text": "Jack and Jill, they worked until",
+      "blank": {
+        "word": 4,
+        "at": 146160,
+        "answer": "worked",
+        "tense": "SimplePast",
+        "options": [
+          "work",
+          "works",
+          "worked",
+          "working"
+        ]
+      }
+    },
+    {
+      "t": 147200,
+      "text": "they put the final block on",
+      "blank": {
+        "word": 1,
+        "at": 147599,
+        "answer": "put",
+        "tense": "SimplePast",
+        "options": [
+          "puts",
+          "put",
+          "putting",
+          "will put"
+        ]
+      }
+    },
+    {
+      "t": 182100,
+      "text": "Lived happily ever after"
+    },
+    {
+      "t": 185100,
+      "text": "They fixed that hill",
+      "blank": {
+        "word": 1,
+        "at": 185599,
+        "answer": "fixed",
+        "tense": "SimplePast",
+        "options": [
+          "fix",
+          "fixes",
+          "fixed",
+          "fixing"
+        ]
+      }
+    },
+    {
+      "t": 186700,
+      "text": "So Jack and Jill lived happily ever after",
+      "blank": {
+        "word": 4,
+        "at": 188239,
+        "answer": "lived",
+        "tense": "SimplePast",
+        "options": [
+          "live",
+          "lives",
+          "lived",
+          "living"
+        ]
+      }
+    }
+  ]
+}

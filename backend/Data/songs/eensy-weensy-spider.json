@@ -1,0 +1,295 @@
+{
+  "title": "The Eensy Weensy Spider",
+  "artist": "Super Simple Songs",
+  "youtubeId": "bne3Ix_tJL8",
+  "lines": [
+    {
+      "t": 11800,
+      "text": "The eensy weensy spider went up the water spout",
+      "blank": {
+        "word": 4,
+        "at": 14960,
+        "answer": "went",
+        "tense": "SimplePast",
+        "options": [
+          "go",
+          "goes",
+          "went",
+          "going"
+        ]
+      }
+    },
+    {
+      "t": 18200,
+      "text": "Down came the rain",
+      "blank": {
+        "word": 1,
+        "at": 19199,
+        "answer": "came",
+        "tense": "SimplePast",
+        "options": [
+          "come",
+          "comes",
+          "came",
+          "coming"
+        ]
+      }
+    },
+    {
+      "t": 20800,
+      "text": "and washed the spider out",
+      "blank": {
+        "word": 1,
+        "at": 21520,
+        "answer": "washed",
+        "tense": "SimplePast",
+        "options": [
+          "wash",
+          "washes",
+          "washed",
+          "washing"
+        ]
+      }
+    },
+    {
+      "t": 24700,
+      "text": "Out came the sun"
+    },
+    {
+      "t": 27600,
+      "text": "and dried up all the rain",
+      "blank": {
+        "word": 1,
+        "at": 28000,
+        "answer": "dried",
+        "tense": "SimplePast",
+        "options": [
+          "dry",
+          "dries",
+          "dried",
+          "drying"
+        ]
+      }
+    },
+    {
+      "t": 30600,
+      "text": "Then the eensy weensy spider went up the spout again",
+      "blank": {
+        "word": 5,
+        "at": 34640,
+        "answer": "went",
+        "tense": "SimplePast",
+        "options": [
+          "goes",
+          "went",
+          "go",
+          "gone"
+        ]
+      }
+    },
+    {
+      "t": 49000,
+      "text": "The eensy weensy spider went up the water spout",
+      "blank": {
+        "word": 4,
+        "at": 52160,
+        "answer": "went",
+        "tense": "SimplePast",
+        "options": [
+          "went",
+          "go",
+          "going",
+          "goes"
+        ]
+      }
+    },
+    {
+      "t": 55000,
+      "text": "Down came the rain"
+    },
+    {
+      "t": 57300,
+      "text": "and washed the spider out",
+      "blank": {
+        "word": 1,
+        "at": 58000,
+        "answer": "washed",
+        "tense": "SimplePast",
+        "options": [
+          "washing",
+          "wash",
+          "washed",
+          "washes"
+        ]
+      }
+    },
+    {
+      "t": 60600,
+      "text": "Out came the sun",
+      "blank": {
+        "word": 1,
+        "at": 61520,
+        "answer": "came",
+        "tense": "SimplePast",
+        "options": [
+          "comes",
+          "came",
+          "come",
+          "coming"
+        ]
+      }
+    },
+    {
+      "t": 62900,
+      "text": "and dried up all the rain"
+    },
+    {
+      "t": 65600,
+      "text": "Then the eensy weensy spider went up the spout again",
+      "blank": {
+        "word": 5,
+        "at": 68799,
+        "answer": "went",
+        "tense": "SimplePast",
+        "options": [
+          "go",
+          "went",
+          "goes",
+          "going"
+        ]
+      }
+    },
+    {
+      "t": 74400,
+      "text": "The eensy weensy spider went up the water spout"
+    },
+    {
+      "t": 79200,
+      "text": "Down came the rain",
+      "blank": {
+        "word": 1,
+        "at": 79920,
+        "answer": "came",
+        "tense": "SimplePast",
+        "options": [
+          "came",
+          "come",
+          "comes",
+          "coming"
+        ]
+      }
+    },
+    {
+      "t": 80900,
+      "text": "and washed the spider out"
+    },
+    {
+      "t": 83600,
+      "text": "Out came the sun"
+    },
+    {
+      "t": 85400,
+      "text": "and dried up all the rain",
+      "blank": {
+        "word": 1,
+        "at": 85920,
+        "answer": "dried",
+        "tense": "SimplePast",
+        "options": [
+          "dries",
+          "dry",
+          "dried",
+          "drying"
+        ]
+      }
+    },
+    {
+      "t": 87500,
+      "text": "Then the eensy weensy spider went up the spout again"
+    },
+    {
+      "t": 102100,
+      "text": "The big big spider went up the water spout",
+      "blank": {
+        "word": 4,
+        "at": 105119,
+        "answer": "went",
+        "tense": "SimplePast",
+        "options": [
+          "goes",
+          "go",
+          "going",
+          "went"
+        ]
+      }
+    },
+    {
+      "t": 107800,
+      "text": "Down came the rain"
+    },
+    {
+      "t": 110000,
+      "text": "and washed the spider out",
+      "blank": {
+        "word": 1,
+        "at": 110640,
+        "answer": "washed",
+        "tense": "SimplePast",
+        "options": [
+          "wash",
+          "washed",
+          "washes",
+          "washing"
+        ]
+      }
+    },
+    {
+      "t": 113200,
+      "text": "Out came the sun",
+      "blank": {
+        "word": 1,
+        "at": 114079,
+        "answer": "came",
+        "tense": "SimplePast",
+        "options": [
+          "come",
+          "coming",
+          "came",
+          "comes"
+        ]
+      }
+    },
+    {
+      "t": 115400,
+      "text": "and dried up all the rain",
+      "blank": {
+        "word": 1,
+        "at": 116079,
+        "answer": "dried",
+        "tense": "SimplePast",
+        "options": [
+          "dried",
+          "dry",
+          "dries",
+          "drying"
+        ]
+      }
+    },
+    {
+      "t": 118000,
+      "text": "Then the big big spider went up the spout again",
+      "blank": {
+        "word": 5,
+        "at": 121200,
+        "answer": "went",
+        "tense": "SimplePast",
+        "options": [
+          "went",
+          "goes",
+          "go",
+          "gone"
+        ]
+      }
+    }
+  ]
+}

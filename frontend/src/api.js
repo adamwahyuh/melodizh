@@ -1,0 +1,44 @@
+const TOKEN_KEY = 'token'
+
+export const getToken = () => localStorage.getItem(TOKEN_KEY)
+export const logout = () => localStorage.removeItem(TOKEN_KEY)
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message)
+    this.status = status
+  }
+}
+
+export async function api(path, { body, method } = {}) {
+  let res
+  try {
+    res = await fetch(`/api${path}`, {
+      method: method ?? (body ? 'POST' : 'GET'),
+      headers: {
+        'Content-Type': 'application/json',
+        ...(getToken() && { Authorization: `Bearer ${getToken()}` }),
+      },
+      body: body && JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError('Tidak bisa terhubung ke server. Apakah backend sudah jalan?', 0)
+  }
+  const text = await res.text()
+  const data = text ? JSON.parse(text) : null
+  if (!res.ok) {
+    if (res.status === 401 && getToken()) {
+      logout()
+      window.location.assign('/login') // token expired: back to login
+    }
+    throw new ApiError(data?.error ?? data?.title ?? `Terjadi kesalahan (${res.status})`, res.status)
+  }
+  return data
+}
+
+export async function login(username, password) {
+  const { accessToken } = await api('/auth/login', { body: { username, password } })
+  localStorage.setItem(TOKEN_KEY, accessToken)
+}
+
+export const register = (username, password) => api('/auth/register', { body: { username, password } })

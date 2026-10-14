@@ -1,0 +1,135 @@
+{
+  "title": "Pussycat, Pussycat",
+  "artist": "Videogyan",
+  "youtubeId": "3c9y3dZgfb4",
+  "lines": [
+    {
+      "t": 13300,
+      "text": "Pussycat, pussycat, where have you been?",
+      "blank": {
+        "word": 3,
+        "at": 15960,
+        "answer": "have",
+        "tense": "PresentPerfect",
+        "options": [
+          "have",
+          "has",
+          "had",
+          "having"
+        ]
+      }
+    },
+    {
+      "t": 17200,
+      "text": "I've been to London to visit the Queen",
+      "blank": {
+        "word": 1,
+        "at": 17600,
+        "answer": "been",
+        "tense": "PresentPerfect",
+        "options": [
+          "be",
+          "been",
+          "was",
+          "being"
+        ]
+      }
+    },
+    {
+      "t": 21700,
+      "text": "Pussycat, pussycat, what did you do there?",
+      "blank": {
+        "word": 3,
+        "at": 23600,
+        "answer": "did",
+        "tense": "SimplePast",
+        "options": [
+          "do",
+          "does",
+          "did",
+          "done"
+        ]
+      }
+    },
+    {
+      "t": 25200,
+      "text": "I frightened a little mouse under the chair",
+      "blank": {
+        "word": 1,
+        "at": 25480,
+        "answer": "frightened",
+        "tense": "SimplePast",
+        "options": [
+          "frighten",
+          "frightens",
+          "frightened",
+          "frightening"
+        ]
+      }
+    },
+    {
+      "t": 41300,
+      "text": "Pussycat, pussycat, where have you been?",
+      "blank": {
+        "word": 3,
+        "at": 44000,
+        "answer": "have",
+        "tense": "PresentPerfect",
+        "options": [
+          "has",
+          "have",
+          "is",
+          "had"
+        ]
+      }
+    },
+    {
+      "t": 45200,
+      "text": "I've been to London to visit the Queen",
+      "blank": {
+        "word": 1,
+        "at": 45600,
+        "answer": "been",
+        "tense": "PresentPerfect",
+        "options": [
+          "being",
+          "was",
+          "been",
+          "be"
+        ]
+      }
+    },
+    {
+      "t": 49700,
+      "text": "Pussycat, pussycat, what did you do there?",
+      "blank": {
+        "word": 3,
+        "at": 51600,
+        "answer": "did",
+        "tense": "SimplePast",
+        "options": [
+          "did",
+          "do",
+          "does",
+          "done"
+        ]
+      }
+    },
+    {
+      "t": 53200,
+      "text": "I frightened a little mouse under the chair",
+      "blank": {
+        "word": 1,
+        "at": 53520,
+        "answer": "frightened",
+        "tense": "SimplePast",
+        "options": [
+          "frightening",
+          "frighten",
+          "frightened",
+          "frightens"
+        ]
+      }
+    }
+  ]
+}

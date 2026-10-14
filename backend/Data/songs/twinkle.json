@@ -1,0 +1,103 @@
+{
+  "title": "Twinkle Twinkle Little Star",
+  "artist": "Super Simple Songs",
+  "youtubeId": "yCjJyiqpAuU",
+  "lines": [
+    {
+      "t": 19700,
+      "text": "Twinkle, twinkle, little star"
+    },
+    {
+      "t": 25300,
+      "text": "How I wonder what you are",
+      "blank": {
+        "word": 2,
+        "at": 27320,
+        "answer": "wonder",
+        "tense": "SimplePresent",
+        "options": [
+          "wonder",
+          "wonders",
+          "wondered",
+          "wondering"
+        ]
+      }
+    },
+    {
+      "t": 30800,
+      "text": "Up above the world so high"
+    },
+    {
+      "t": 36300,
+      "text": "Like a diamond in the sky"
+    },
+    {
+      "t": 42000,
+      "text": "Twinkle, twinkle, little star"
+    },
+    {
+      "t": 47300,
+      "text": "How I wonder what you are",
+      "blank": {
+        "word": 2,
+        "at": 49120,
+        "answer": "wonder",
+        "tense": "SimplePresent",
+        "options": [
+          "wondering",
+          "wonder",
+          "wonders",
+          "wondered"
+        ]
+      }
+    },
+    {
+      "t": 85300,
+      "text": "Twinkle, twinkle, little star"
+    },
+    {
+      "t": 91000,
+      "text": "How I wonder what you are",
+      "blank": {
+        "word": 5,
+        "at": 95520,
+        "answer": "are",
+        "tense": "SimplePresent",
+        "options": [
+          "is",
+          "are",
+          "am",
+          "be"
+        ]
+      }
+    },
+    {
+      "t": 96300,
+      "text": "Up above the world so high"
+    },
+    {
+      "t": 101800,
+      "text": "Like a diamond in the sky"
+    },
+    {
+      "t": 107200,
+      "text": "Twinkle, twinkle, little star"
+    },
+    {
+      "t": 112005,
+      "text": "How I wonder what you are",
+      "blank": {
+        "word": 2,
+        "at": 114600,
+        "answer": "wonder",
+        "tense": "SimplePresent",
+        "options": [
+          "wonders",
+          "wondered",
+          "wonder",
+          "wondering"
+        ]
+      }
+    }
+  ]
+}

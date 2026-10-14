@@ -1,0 +1,50 @@
+using Microsoft.AspNetCore.Identity;
+
+namespace Melodizh.Api.Data;
+
+public enum Tense { SimplePresent, SimplePast, PresentPerfect, PresentContinuous, PastContinuous, SimpleFuture }
+
+public class Song
+{
+    public int Id { get; set; }
+    public string Slug { get; set; } = ""; // = JSON file name in Data/songs, the stable key for re-imports
+    public string Title { get; set; } = "";
+    public string Artist { get; set; } = "";
+    public string YoutubeId { get; set; } = "";
+    public List<LyricLine> Lines { get; set; } = [];
+}
+
+public class LyricLine
+{
+    public int Id { get; set; }
+    public int SongId { get; set; }
+    public Song Song { get; set; } = null!;
+    public int Order { get; set; }
+    public int StartTimeMs { get; set; }
+    public string Text { get; set; } = "";
+    public Blank? Blank { get; set; }
+}
+
+public class Blank
+{
+    public int Id { get; set; }
+    public int LyricLineId { get; set; }
+    public LyricLine Line { get; set; } = null!;
+    public int WordIndex { get; set; }
+    public int TimeMs { get; set; } // when the blank word is sung; the question shows a bit before it
+    public string Answer { get; set; } = "";
+    public Tense Tense { get; set; }
+    public List<string> Options { get; set; } = [];
+}
+
+public class Attempt
+{
+    public int Id { get; set; }
+    public string UserId { get; set; } = "";
+    public IdentityUser User { get; set; } = null!;
+    public int BlankId { get; set; }
+    public Blank Blank { get; set; } = null!;
+    public string GivenAnswer { get; set; } = "";
+    public bool IsCorrect { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}

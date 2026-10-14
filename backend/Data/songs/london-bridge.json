@@ -1,0 +1,199 @@
+{
+  "title": "London Bridge Is Falling Down",
+  "artist": "Mother Goose Club",
+  "youtubeId": "xaXCf_fPD2k",
+  "lines": [
+    {
+      "t": 3100,
+      "text": "London Bridge is falling down"
+    },
+    {
+      "t": 11000,
+      "text": "London Bridge is falling down",
+      "blank": {
+        "word": 2,
+        "at": 12240,
+        "answer": "is",
+        "tense": "PresentContinuous",
+        "options": [
+          "is",
+          "are",
+          "was",
+          "be"
+        ]
+      }
+    },
+    {
+      "t": 13700,
+      "text": "Falling down, falling down"
+    },
+    {
+      "t": 16000,
+      "text": "London Bridge is falling down, my fair lady",
+      "blank": {
+        "word": 3,
+        "at": 17440,
+        "answer": "falling",
+        "tense": "PresentContinuous",
+        "options": [
+          "fall",
+          "falls",
+          "fell",
+          "falling"
+        ]
+      }
+    },
+    {
+      "t": 20900,
+      "text": "Build it up with wood and clay, wood and clay, wood and clay"
+    },
+    {
+      "t": 26100,
+      "text": "Build it up with wood and clay, my fair lady"
+    },
+    {
+      "t": 31000,
+      "text": "Wood and clay will wash away",
+      "blank": {
+        "word": 3,
+        "at": 32079,
+        "answer": "will",
+        "tense": "SimpleFuture",
+        "options": [
+          "will",
+          "is",
+          "was",
+          "did"
+        ]
+      }
+    },
+    {
+      "t": 33500,
+      "text": "Wash away, wash away"
+    },
+    {
+      "t": 36100,
+      "text": "Wood and clay will wash away, my fair lady",
+      "blank": {
+        "word": 4,
+        "at": 37440,
+        "answer": "wash",
+        "tense": "SimpleFuture",
+        "options": [
+          "wash",
+          "washes",
+          "washed",
+          "washing"
+        ]
+      }
+    },
+    {
+      "t": 53300,
+      "text": "Build it up with bricks and mortar"
+    },
+    {
+      "t": 61000,
+      "text": "Bricks and mortar will not stay, my fair lady",
+      "blank": {
+        "word": 5,
+        "at": 62960,
+        "answer": "stay",
+        "tense": "SimpleFuture",
+        "options": [
+          "stays",
+          "stay",
+          "stayed",
+          "staying"
+        ]
+      }
+    },
+    {
+      "t": 66000,
+      "text": "Build it up with iron and steel, iron and steel, iron and steel"
+    },
+    {
+      "t": 71000,
+      "text": "Build it up with iron and steel, my fair lady"
+    },
+    {
+      "t": 75900,
+      "text": "Iron and steel will bend and bow",
+      "blank": {
+        "word": 3,
+        "at": 77040,
+        "answer": "will",
+        "tense": "SimpleFuture",
+        "options": [
+          "are",
+          "will",
+          "did",
+          "was"
+        ]
+      }
+    },
+    {
+      "t": 78500,
+      "text": "Bend and bow, bend and bow"
+    },
+    {
+      "t": 80900,
+      "text": "Iron and steel will bend and bow, my fair lady",
+      "blank": {
+        "word": 4,
+        "at": 82400,
+        "answer": "bend",
+        "tense": "SimpleFuture",
+        "options": [
+          "bend",
+          "bends",
+          "bent",
+          "bending"
+        ]
+      }
+    },
+    {
+      "t": 85900,
+      "text": "Build it up with silver and gold, silver and gold, silver and gold"
+    },
+    {
+      "t": 91000,
+      "text": "Build it up with silver and gold, my fair lady"
+    },
+    {
+      "t": 95900,
+      "text": "London Bridge is falling down",
+      "blank": {
+        "word": 2,
+        "at": 97200,
+        "answer": "is",
+        "tense": "PresentContinuous",
+        "options": [
+          "are",
+          "is",
+          "was",
+          "were"
+        ]
+      }
+    },
+    {
+      "t": 98500,
+      "text": "Falling down, falling down"
+    },
+    {
+      "t": 100900,
+      "text": "London Bridge is falling down, my fair lady",
+      "blank": {
+        "word": 3,
+        "at": 102399,
+        "answer": "falling",
+        "tense": "PresentContinuous",
+        "options": [
+          "fell",
+          "falling",
+          "falls",
+          "fall"
+        ]
+      }
+    }
+  ]
+}

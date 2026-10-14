@@ -1,0 +1,167 @@
+{
+  "title": "Old MacDonald Had a Farm",
+  "artist": "Super Simple Songs",
+  "youtubeId": "_6HzoUcx3eo",
+  "lines": [
+    {
+      "t": 14800,
+      "text": "Old MacDonald had a farm, E-I-E-I-O",
+      "blank": {
+        "word": 2,
+        "at": 16240,
+        "answer": "had",
+        "tense": "SimplePast",
+        "options": [
+          "has",
+          "have",
+          "had",
+          "having"
+        ]
+      }
+    },
+    {
+      "t": 19400,
+      "text": "And on that farm he had a pig, E-I-E-I-O",
+      "blank": {
+        "word": 5,
+        "at": 21199,
+        "answer": "had",
+        "tense": "SimplePast",
+        "options": [
+          "had",
+          "has",
+          "have",
+          "is having"
+        ]
+      }
+    },
+    {
+      "t": 24300,
+      "text": "With an oink oink here and an oink oink there"
+    },
+    {
+      "t": 27200,
+      "text": "Here an oink, there an oink, everywhere an oink oink"
+    },
+    {
+      "t": 29800,
+      "text": "Old MacDonald had a farm, E-I-E-I-O"
+    },
+    {
+      "t": 39700,
+      "text": "Old MacDonald had a farm, E-I-E-I-O",
+      "blank": {
+        "word": 2,
+        "at": 41200,
+        "answer": "had",
+        "tense": "SimplePast",
+        "options": [
+          "have",
+          "had",
+          "has",
+          "haves"
+        ]
+      }
+    },
+    {
+      "t": 44400,
+      "text": "And on that farm he had a duck, E-I-E-I-O",
+      "blank": {
+        "word": 5,
+        "at": 46160,
+        "answer": "had",
+        "tense": "SimplePast",
+        "options": [
+          "has",
+          "having",
+          "had",
+          "have"
+        ]
+      }
+    },
+    {
+      "t": 49300,
+      "text": "With a quack quack here and a quack quack there"
+    },
+    {
+      "t": 54700,
+      "text": "Old MacDonald had a farm, E-I-E-I-O"
+    },
+    {
+      "t": 64700,
+      "text": "Old MacDonald had a farm, E-I-E-I-O",
+      "blank": {
+        "word": 2,
+        "at": 66159,
+        "answer": "had",
+        "tense": "SimplePast",
+        "options": [
+          "had",
+          "have",
+          "has",
+          "is having"
+        ]
+      }
+    },
+    {
+      "t": 69400,
+      "text": "And on that farm he had a horse, E-I-E-I-O",
+      "blank": {
+        "word": 5,
+        "at": 71200,
+        "answer": "had",
+        "tense": "SimplePast",
+        "options": [
+          "have",
+          "has",
+          "had",
+          "having"
+        ]
+      }
+    },
+    {
+      "t": 74300,
+      "text": "With a neigh neigh here and a neigh neigh there"
+    },
+    {
+      "t": 82200,
+      "text": "Old MacDonald had a farm"
+    },
+    {
+      "t": 154600,
+      "text": "Old MacDonald had a farm, E-I-E-I-O",
+      "blank": {
+        "word": 2,
+        "at": 156239,
+        "answer": "had",
+        "tense": "SimplePast",
+        "options": [
+          "has",
+          "had",
+          "have",
+          "having"
+        ]
+      }
+    },
+    {
+      "t": 159400,
+      "text": "And on that farm he had a turkey, E-I-E-I-O",
+      "blank": {
+        "word": 5,
+        "at": 161200,
+        "answer": "had",
+        "tense": "SimplePast",
+        "options": [
+          "had",
+          "has",
+          "is having",
+          "have"
+        ]
+      }
+    },
+    {
+      "t": 164300,
+      "text": "With a gobble gobble here and a gobble gobble there"
+    }
+  ]
+}
