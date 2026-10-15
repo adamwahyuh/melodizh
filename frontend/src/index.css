@@ -216,6 +216,9 @@ button, .btn { font: inherit; cursor: pointer; }
 .tabs { display: flex; background: var(--primary-soft); border-radius: 999px; padding: 4px; }
 .tabs button { flex: 1; min-height: 44px; border: none; background: none; padding: 8px; border-radius: 999px; font-weight: 700; color: var(--muted); transition: background var(--normal), color var(--normal); }
 .tabs button[aria-selected='true'] { background: #fff; color: var(--primary-dark); box-shadow: var(--shadow-sm); }
+.tabs button svg { vertical-align: -3px; }
+.ranking-tabs { max-width: 360px; margin-bottom: 16px; }
+.ranking .class-name { display: block; font-weight: 600; }
 .login-card .small { text-align: center; margin: 0; }
 
 /* ---- hero ---- */
@@ -252,13 +255,14 @@ button, .btn { font: inherit; cursor: pointer; }
 .xp-bar { height: 16px; border-radius: 999px; background: var(--yellow-soft); overflow: hidden; }
 .xp-bar > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ffd25e, var(--reward)); }
 
-.stat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-top: 16px; }
 .stat { border-radius: var(--radius); padding: 16px; text-align: center; }
 .stat b { display: block; font-size: 2rem; line-height: 1.1; }
 .stat span { color: var(--muted); font-weight: 600; font-size: 0.95rem; }
 .stat.c-lavender { background: var(--lavender-soft); }
 .stat.c-mint { background: var(--mint-soft); }
 .stat.c-peach { background: var(--peach-soft); }
+.stat.c-pink { background: var(--pink-soft); }
 
 /* ---- achievements ---- */
 .achievements { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
@@ -268,10 +272,25 @@ button, .btn { font: inherit; cursor: pointer; }
   transition: transform var(--normal) var(--ease-bounce);
 }
 .achievement:hover { transform: translateY(-4px) rotate(-1deg); }
+/* profile: two rows that scroll sideways */
+.achievements-scroll {
+  grid-template-columns: none; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: 150px;
+  overflow-x: auto; scroll-snap-type: x proximity; padding: 6px 4px 12px; /* room for the hover lift and the scrollbar */
+}
+.achievements-scroll .achievement { scroll-snap-align: start; }
 .achievement .icon { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: var(--yellow-soft); color: var(--reward-dark); }
 .achievement.locked .icon { background: #f1f0f5; color: #a3a6b8; }
 .achievement.locked b { color: var(--muted); }
 .achievement p { margin: 0; font-size: 0.85rem; color: var(--muted); }
+/* difficulty: 1 Mudah, 2 Sedang, 3 Sulit, 4 Legenda (TIERS in lyrics.js) */
+.achievement { --tier-soft: var(--mint-soft); --tier: var(--success-dark); }
+.achievement.tier-2 { --tier-soft: var(--lavender-soft); --tier: var(--primary); }
+.achievement.tier-3 { --tier-soft: var(--yellow-soft); --tier: var(--reward-dark); }
+.achievement.tier-4 { --tier-soft: var(--pink-soft); --tier: #e0457b; }
+.achievement .icon { background: var(--tier-soft); color: var(--tier); }
+.achievement.tier-4:not(.locked) .icon { background: linear-gradient(135deg, var(--pink-soft), var(--lavender-soft), var(--yellow-soft)); box-shadow: 0 0 0 3px var(--pink-soft); }
+.tier-chip { margin-top: auto; padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--tier-soft); color: var(--tier); }
+.achievement.locked .tier-chip { background: #f1f0f5; color: #a3a6b8; }
 
 /* ---- song cards ---- */
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -486,6 +505,22 @@ button, .btn { font: inherit; cursor: pointer; }
 .filter-chip:hover { background: var(--primary-soft); color: var(--text); }
 .filter-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 .filter-chip.active b { background: rgb(255 255 255 / 0.25); color: #fff; }
+/* friends */
+.count-badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: #e0457b; color: #fff; font-size: 0.75rem; font-weight: 800; }
+.friend-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.friend-actions .small { display: inline-flex; align-items: center; gap: 4px; }
+.friend-ok { color: var(--success-dark); font-weight: 700; }
+.friend-search { display: flex; gap: 10px; padding: 12px; margin-top: 16px; }
+.friend-search input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 2px solid var(--border); font: inherit; }
+.friend-search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+.friend-list li { flex-wrap: wrap; }
+.ranking .streak-points { color: #e0457b; }
+.profile-head .friend-actions { margin-top: 8px; }
+.tense-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #fff; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 24px; }
+.pagination .filter-chip { min-width: 44px; min-height: 44px; justify-content: center; }
+.pagination .filter-chip:disabled { opacity: 0.4; cursor: default; }
+.pagination .small { flex-basis: 100%; text-align: center; }
 .new-class { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-left: auto; }
 .new-class input { width: 180px; min-height: 40px; }
 
@@ -581,6 +616,15 @@ img.avatar { object-fit: cover; background: #fff; border: 2px solid #fff; box-sh
 .avatar-zoom:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 .avatar-zoom .avatar { display: block; }
 .photo-dialog { border: 0; padding: 0; background: none; overflow: visible; max-width: calc(100vw - 32px); }
+.confirm-dialog { border: 0; padding: 0; background: none; overflow: visible; width: min(400px, calc(100vw - 32px)); }
+.confirm-dialog::backdrop { background: rgb(31 37 68 / 0.55); backdrop-filter: blur(6px); }
+.confirm-dialog .card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 24px; }
+.confirm-dialog h2 { margin: 4px 0 0; }
+.confirm-dialog p { margin: 0; }
+.confirm-icon { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary); }
+.confirm-icon.danger { background: var(--pink-soft); color: var(--danger); }
+.confirm-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; width: 100%; }
+.confirm-actions .btn { flex: 1; }
 .photo-dialog::backdrop { background: rgb(31 37 68 / 0.55); backdrop-filter: blur(6px); }
 .photo-dialog figure {
   position: relative; margin: 0; padding: 18px 18px 20px; border-radius: 32px; text-align: center;

@@ -11,6 +11,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
     public DbSet<Attempt> Attempts => Set<Attempt>();
     public DbSet<Classroom> Classrooms => Set<Classroom>();
     public DbSet<SongCompletion> SongCompletions => Set<SongCompletion>();
+    public DbSet<Friendship> Friendships => Set<Friendship>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -24,5 +25,10 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
         b.Entity<Classroom>().Property(x => x.Name).UseCollation("NOCASE"); // "Kelas 1A" == "kelas 1a"
         // deleting a class keeps its students, they just become "tanpa kelas"
         b.Entity<AppUser>().HasOne(x => x.Classroom).WithMany(x => x.Students).OnDelete(DeleteBehavior.SetNull);
+        // deleting a student removes their friendships and requests
+        b.Entity<Friendship>().HasOne(x => x.Requester).WithMany().HasForeignKey(x => x.RequesterId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Friendship>().HasOne(x => x.Addressee).WithMany().HasForeignKey(x => x.AddresseeId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Friendship>().HasIndex(x => new { x.RequesterId, x.AddresseeId }).IsUnique();
+        b.Entity<Friendship>().HasIndex(x => x.AddresseeId);
     }
 }

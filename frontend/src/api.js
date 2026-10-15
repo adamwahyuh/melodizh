@@ -1,8 +1,10 @@
+import { API_BASE } from './config'
+
 const TOKEN_KEY = 'token'
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 // images in backend/Data/avatars, served without auth
-export const avatarUrl = (file) => `/api/avatars/${encodeURIComponent(file)}`
+export const avatarUrl = (file) => `${API_BASE}/avatars/${encodeURIComponent(file)}`
 
 export const logout = () => localStorage.removeItem(TOKEN_KEY)
 
@@ -16,7 +18,7 @@ export class ApiError extends Error {
 export async function api(path, { body, method } = {}) {
   let res
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(`${API_BASE}${path}`, {
       method: method ?? (body ? 'POST' : 'GET'),
       headers: {
         'Content-Type': 'application/json',

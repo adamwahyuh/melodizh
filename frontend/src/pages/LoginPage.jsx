@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { getToken, login } from '../api'
+import { APP_NAME } from '../config'
 import FloatingNotes from './FloatingNotes'
 import Mascot from './Mascot'
 
@@ -42,7 +43,8 @@ export default function LoginPage({ teacher = false }) {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 200, damping: 16 }}
       >
-        <h1 className="brand-title">Melodi<span>zh</span> <Music className="title-icon" /></h1>
+        {/* last two letters in the accent color, as in the original "Melodi·zh" logo */}
+        <h1 className="brand-title">{APP_NAME.slice(0, -2)}<span>{APP_NAME.slice(-2)}</span> <Music className="title-icon" /></h1>
         {teacher ? (
           <p className="login-role"><GraduationCap size={20} /> Halaman Guru</p>
         ) : (

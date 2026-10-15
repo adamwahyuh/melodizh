@@ -19,6 +19,10 @@ public static class Http
 
     public static IResult Unauthorized(string message = "Silakan masuk dulu.") => Error(message, 401);
 
+    // Endpoint filter for student-only routes (the friends feature): teachers get a 403.
+    public static ValueTask<object?> StudentOnly(EndpointFilterInvocationContext ctx, EndpointFilterDelegate next) =>
+        IsTeacher(ctx.HttpContext.User) ? ValueTask.FromResult<object?>(Error("Fitur ini hanya untuk murid.", 403)) : next(ctx);
+
     public static string UserId(ClaimsPrincipal u) => u.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     public static bool IsTeacher(ClaimsPrincipal u) => u.IsInRole(TeacherRole);

@@ -25,6 +25,10 @@ public static class SongsController
             .GroupBy(a => a.Blank.Line.SongId).Select(g => new { SongId = g.Key, Sum = g.Sum(a => a.Points) })
             .ToDictionaryAsync(x => x.SongId, x => x.Sum);
         var completed = (await db.SongCompletions.Where(c => c.UserId == uid).Select(c => c.SongId).ToListAsync()).ToHashSet();
+        // every attempt, oldest first, for the "right on the first try" badges
+        var history = (await db.Attempts.Where(a => a.UserId == uid).OrderBy(a => a.Id)
+                .Select(a => new { a.Blank.Line.SongId, a.BlankId, a.IsCorrect }).ToListAsync())
+            .GroupBy(a => a.SongId).ToDictionary(g => g.Key, g => g.ToList());
         return songs.Select(s => new SongSummary(
             s.Id, s.Title, s.Artist, s.YoutubeId, s.Category,
             blanks.Where(b => b.SongId == s.Id).Select(b => b.Tense.ToString()).Distinct().ToList(),
@@ -32,7 +36,8 @@ public static class SongsController
             solved.Count(x => x.SongId == s.Id),
             answered.Count(x => x.SongId == s.Id),
             points.GetValueOrDefault(s.Id),
-            completed.Contains(s.Id))).ToList();
+            completed.Contains(s.Id),
+            history.GetValueOrDefault(s.Id)?.GroupBy(a => a.BlankId).Count(g => g.First().IsCorrect) ?? 0)).ToList();
     }
 
     // Never send the answer to the client (not even inside the lyric text); answers are checked server-side.
@@ -44,6 +49,7 @@ public static class SongsController
         return Ok(new SongDetail(
             song.Id, song.Title, song.Artist, song.YoutubeId,
             await db.SongCompletions.AnyAsync(c => c.UserId == uid && c.SongId == id),
+            await db.Users.Where(u => u.Id == uid).Select(u => u.CurrentStreak).FirstOrDefaultAsync(),
             song.Lines.OrderBy(l => l.Order).Select(l => new LineResponse(
                 l.Id, l.StartTimeMs,
                 l.Blank is null ? l.Text : SongImporter.MaskWord(l.Text, l.Blank.WordIndex),

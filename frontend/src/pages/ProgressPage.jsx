@@ -1,9 +1,9 @@
-import { Award, BookOpen, CheckCircle2, Headphones, Lock, Medal, Mic, Music, Trophy } from 'lucide-react'
+import { Award, BookOpen, CheckCircle2, Flame, Headphones, Lock, Medal, Mic, Music, Trophy } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api'
-import { ACHIEVEMENTS, TENSES, gameStats, stars } from '../lyrics'
+import { ACHIEVEMENTS, TENSES, TIERS, achievementGroups, gameStats, stars } from '../lyrics'
 import LevelCard from './LevelCard'
 import Loading from './Loading'
 import Mascot from './Mascot'
@@ -17,15 +17,15 @@ export default function ProgressPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([api('/me/progress'), api('/songs')])
-      .then(([tenses, songs]) => setData({ tenses, songs }))
+    Promise.all([api('/me/progress'), api('/songs'), api('/me')])
+      .then(([tenses, songs, me]) => setData({ tenses, songs, me }))
       .catch((e) => setError(e.message))
   }, [])
 
   if (error) return <p className="error" role="alert">{error}</p>
   if (!data) return <Loading text="Memuat progres..." />
 
-  const stats = gameStats(data.songs, data.tenses)
+  const stats = gameStats(data.songs, data.tenses, data.me.bestStreak)
   const unlocked = ACHIEVEMENTS.filter((a) => a.done(stats)).length
 
   return (
@@ -41,30 +41,37 @@ export default function ProgressPage() {
       <div className="stat-tiles">
         <div className="stat c-lavender"><b>{stats.solved}<small className="small muted">/{stats.total}</small></b><span><CheckCircle2 size={16} /> Soal benar</span></div>
         <div className="stat c-mint"><b>{stats.songsDone}<small className="small muted">/{stats.songCount}</small></b><span><Mic size={16} /> Lagu tamat</span></div>
+        <div className="stat c-pink"><b>{data.me.currentStreak}<small className="small muted"> / rekor {data.me.bestStreak}</small></b><span><Flame size={16} /> Streak</span></div>
         <div className="stat c-peach"><b>{unlocked}<small className="small muted">/{ACHIEVEMENTS.length}</small></b><span><Medal size={16} /> Lencana</span></div>
       </div>
 
       <h2><Medal className="title-icon" /> Lencana</h2>
-      <div className="achievements">
-        {ACHIEVEMENTS.map((a, i) => {
-          const done = a.done(stats)
-          const Icon = done ? ACHIEVEMENT_ICONS[a.id] : Lock
-          return (
-            <motion.div
-              key={a.id}
-              className={`achievement ${done ? '' : 'locked'}`}
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: i * 0.05, type: 'spring', stiffness: 260, damping: 18 }}
-            >
-              <span className="icon" aria-hidden><Icon size={30} /></span>
-              <b>{a.title}</b>
-              <p>{a.desc}</p>
-              <span className="sr-only">{done ? 'Sudah didapat' : 'Belum didapat'}</span>
-            </motion.div>
-          )
-        })}
-      </div>
+      {achievementGroups().map(({ name, list }) => (
+        <section key={name}>
+          <h3>{name} <small className="muted">{list.filter((a) => a.done(stats)).length}/{list.length}</small></h3>
+          <div className="achievements">
+            {list.map((a, i) => {
+              const done = a.done(stats)
+              const Icon = done ? ACHIEVEMENT_ICONS[a.icon] : Lock
+              return (
+                <motion.div
+                  key={a.id}
+                  className={`achievement tier-${a.tier} ${done ? '' : 'locked'}`}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: Math.min(i, 12) * 0.04, type: 'spring', stiffness: 260, damping: 18 }}
+                >
+                  <span className="icon" aria-hidden><Icon size={30} /></span>
+                  <b>{a.title}</b>
+                  <p>{a.desc}</p>
+                  <span className="tier-chip">{TIERS[a.tier]}</span>
+                  <span className="sr-only">{done ? 'Sudah didapat' : 'Belum didapat'}</span>
+                </motion.div>
+              )
+            })}
+          </div>
+        </section>
+      ))}
 
       <h2><BookOpen className="title-icon" /> Per Tense</h2>
       {data.tenses.length === 0 ? (

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Crown, GraduationCap, LogOut, Mic, Music, Trophy, Users } from 'lucide-react'
+import { Crown, GraduationCap, HeartHandshake, LogOut, Mic, Music, Trophy, Users } from 'lucide-react'
 import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
 import { api, getToken, logout } from './api'
+import { APP_NAME } from './config'
 import FloatingNotes from './pages/FloatingNotes'
+import FriendsPage from './pages/FriendsPage'
 import Avatar from './pages/Avatar'
 import Loading from './pages/Loading'
 import LoginPage from './pages/LoginPage'
@@ -31,11 +33,17 @@ function Layout() {
     <>
       <FloatingNotes />
       <header className="topbar">
-        <NavLink to="/" className="logo"><span className="logo-note"><Music size={26} strokeWidth={2.5} /></span> Melodizh</NavLink>
+        <NavLink to="/" className="logo"><span className="logo-note"><Music size={26} strokeWidth={2.5} /></span> {APP_NAME}</NavLink>
         <nav>
           <NavLink to="/" end><Mic size={18} /> Lagu</NavLink>
           <NavLink to="/progress"><Trophy size={18} /> Progres</NavLink>
           <NavLink to="/ranking"><Crown size={18} /> Peringkat</NavLink>
+          {me && !me.isTeacher && (
+            <NavLink to="/friends">
+              <HeartHandshake size={18} /> Teman
+              {me.friendRequests > 0 && <span className="count-badge" aria-label={`${me.friendRequests} permintaan pertemanan baru`}>{me.friendRequests}</span>}
+            </NavLink>
+          )}
           {me?.isTeacher && <NavLink to="/students"><Users size={18} /> Murid</NavLink>}
         </nav>
         <div className="user">
@@ -72,6 +80,7 @@ export default function App() {
           <Route path="songs/:id/sync" element={<SyncPage />} />
           <Route path="progress" element={<ProgressPage />} />
           <Route path="ranking" element={<RankingPage />} />
+          <Route path="friends" element={<FriendsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="profile/:id" element={<ProfilePage />} />
           <Route path="settings" element={<SettingsPage />} />

@@ -8,26 +8,22 @@ namespace Melodizh.Api.Controllers;
 
 public static class ProfilesController
 {
-    // A profile page: your own ("me"), a classmate's, or for teachers anyone's.
-    // Students only reach their own class, like the leaderboard; anyone else is a 404 so ids can't be probed.
+    // A profile page: your own ("me") or any student's; teachers see anyone's.
+    // Students can't open a teacher's profile (a 404, same as a missing id).
     // The username (half of a login) is only shown to its owner and to teachers.
     public static async Task<IResult> Get(string id, AppDb db, ClaimsPrincipal user)
     {
         var uid = UserId(user);
         if (id == "me") id = uid;
         var p = await db.Users.Where(u => u.Id == id)
-            .Select(u => new { u.UserName, u.FullName, u.Avatar, u.Mood, u.ClassroomId, ClassName = u.Classroom != null ? u.Classroom.Name : null })
+            .Select(u => new { u.UserName, u.FullName, u.Avatar, u.Mood, u.ClassroomId, u.CurrentStreak, u.BestStreak, ClassName = u.Classroom != null ? u.Classroom.Name : null })
             .FirstOrDefaultAsync();
         if (p is null) return id == uid ? Unauthorized() : NotFound("Profil tidak ditemukan.");
 
         var isMe = id == uid;
         var viewerIsTeacher = IsTeacher(user);
-        if (!isMe && !viewerIsTeacher)
-        {
-            var myClass = await db.Users.Where(u => u.Id == uid).Select(u => u.ClassroomId).FirstOrDefaultAsync();
-            if (myClass is null || myClass != p.ClassroomId) return NotFound("Profil tidak ditemukan.");
-        }
         var isTeacher = await db.UserRoles.AnyAsync(r => r.UserId == id && db.Roles.Any(x => x.Id == r.RoleId && x.Name == TeacherRole));
+        if (isTeacher && !isMe && !viewerIsTeacher) return NotFound("Profil tidak ditemukan.");
 
         var points = await db.Attempts.Where(a => a.UserId == id).SumAsync(a => a.Points);
         // class rank as on the leaderboard: equal points share a rank
@@ -36,10 +32,12 @@ public static class ProfilesController
 
         return Ok(new ProfileResponse(
             id, isMe || viewerIsTeacher ? p.UserName : null, p.FullName, p.Avatar, p.Mood, p.ClassName,
-            isTeacher, isMe, points,
+            isTeacher, isMe, points, p.CurrentStreak, p.BestStreak,
             p.ClassroomId is null ? null : classPoints.Count(x => x > points) + 1,
             classPoints.Count,
             isTeacher ? null : await SongsController.SongsFor(db, id),
-            isTeacher ? null : await MeController.ProgressFor(db, id)));
+            isTeacher ? null : await MeController.ProgressFor(db, id),
+            // only between two students
+            isMe || viewerIsTeacher || isTeacher ? null : await FriendsController.Status(db, uid, id)));
     }
 }

@@ -71,30 +71,141 @@ export function levelFor(points) {
   return { level: Math.floor(points / POINTS_PER_LEVEL) + 1, pointsInLevel: points % POINTS_PER_LEVEL }
 }
 
-// songs: /api/songs rows; tenses: /api/me/progress rows (attempt counts, repeats included)
-export function gameStats(songs, tenses = []) {
+// songs: /api/songs rows; tenses: /api/me/progress rows (attempt counts, repeats included); bestStreak: from /api/me or the profile
+export function gameStats(songs, tenses = [], bestStreak = 0) {
   const solved = songs.reduce((n, s) => n + s.correctBlanks, 0)
   const total = songs.reduce((n, s) => n + s.totalBlanks, 0)
+  const points = songs.reduce((n, s) => n + s.points, 0)
+  const mastered = tenses.filter((t) => t.total >= 5 && t.correct / t.total >= 0.8).map((t) => t.tense)
+  const isDone = (s) => s.totalBlanks > 0 && s.correctBlanks >= s.totalBlanks
+  const categories = {} // per category: songs with every blank right / all songs
+  for (const s of songs) {
+    for (const c of (s.category ?? '').split(',').map((x) => x.trim()).filter(Boolean)) {
+      categories[c] ??= { done: 0, count: 0 }
+      categories[c].count++
+      if (isDone(s)) categories[c].done++
+    }
+  }
   return {
     solved,
     total,
-    points: songs.reduce((n, s) => n + s.points, 0),
-    songsDone: songs.filter((s) => s.totalBlanks > 0 && s.correctBlanks >= s.totalBlanks).length,
+    points,
+    level: levelFor(points).level,
+    songsDone: songs.filter(isDone).length,
     songsStarted: songs.filter((s) => s.correctBlanks > 0).length,
+    songsCompleted: songs.filter((s) => s.completed).length,
+    perfectSongs: songs.filter((s) => s.totalBlanks > 0 && s.firstTryCorrect >= s.totalBlanks).length,
+    bestStreak,
     songCount: songs.length,
-    tensesMastered: tenses.filter((t) => t.total >= 5 && t.correct / t.total >= 0.8).length,
+    answers: tenses.reduce((n, t) => n + t.total, 0),
+    correctAnswers: tenses.reduce((n, t) => n + t.correct, 0),
+    tenseCorrect: Object.fromEntries(tenses.map((t) => [t.tense, t.correct])),
+    mastered,
+    tensesMastered: mastered.length,
+    tensesPracticed: tenses.length,
+    categories,
   }
 }
 
+// tier: 1 Mudah, 2 Sedang, 3 Sulit, 4 Legenda. icon: a key of ACHIEVEMENT_ICONS (achievementIcons.js).
+export const TIERS = { 1: 'Mudah', 2: 'Sedang', 3: 'Sulit', 4: 'Legenda' }
+
+// One badge per [threshold, title, tier] step, unlocked when stat(s) >= threshold.
+const ladder = (group, icon, key, stat, desc, steps) =>
+  steps.map(([n, title, tier]) => ({ id: `${key}-${n}`, group, icon, tier, title, desc: desc(n), done: (s) => stat(s) >= n }))
+
+const accuracy = (pct, min) => (s) => s.answers >= min && s.correctAnswers * 100 >= pct * s.answers
+const category = (name) => (s) => s.categories[name] ?? { done: 0, count: 0 }
+
 export const ACHIEVEMENTS = [
-  { id: 'first', title: 'Langkah Pertama', desc: 'Jawab 1 soal dengan benar', done: (s) => s.solved >= 1 },
-  { id: 'ten', title: 'Jitu!', desc: '10 soal benar', done: (s) => s.solved >= 10 },
-  { id: 'star', title: 'Bintang Panggung', desc: 'Dapat 3 bintang di 1 lagu', done: (s) => s.songsDone >= 1 },
-  { id: 'tense', title: 'Ahli Tense', desc: 'Kuasai 1 tense (≥80% benar, min. 5 soal)', done: (s) => s.tensesMastered >= 1 },
-  { id: 'explorer', title: 'Penjelajah', desc: 'Benar minimal 1 soal di setiap lagu', done: (s) => s.songCount > 0 && s.songsStarted >= s.songCount },
-  { id: 'half', title: 'Setengah Jalan', desc: 'Separuh dari semua soal benar', done: (s) => s.total > 0 && s.solved * 2 >= s.total },
-  { id: 'all', title: 'Raja Lagu', desc: 'Semua soal di semua lagu benar', done: (s) => s.total > 0 && s.solved >= s.total },
+  // Soal
+  { id: 'first', group: 'Soal', icon: 'sprout', tier: 1, title: 'Langkah Pertama', desc: 'Jawab 1 soal dengan benar', done: (s) => s.solved >= 1 },
+  { id: 'ten', group: 'Soal', icon: 'target', tier: 1, title: 'Jitu!', desc: '10 soal benar', done: (s) => s.solved >= 10 },
+  ...ladder('Soal', 'target', 'solved', (s) => s.solved, (n) => `${n} soal benar`, [
+    [5, 'Mulai Panas', 1], [25, 'Pemburu Kata', 1], [50, 'Penjawab Ulung', 2], [75, 'Telinga Tajam', 2], [100, 'Seratus Sempurna', 2],
+    [150, 'Kamus Berjalan', 3], [200, 'Jagoan Grammar', 3], [300, 'Profesor Lirik', 4], [400, 'Ensiklopedia Lagu', 4],
+  ]),
+  { id: 'quarter', group: 'Soal', icon: 'rocket', tier: 2, title: 'Seperempat Jalan', desc: 'Seperempat dari semua soal benar', done: (s) => s.total > 0 && s.solved * 4 >= s.total },
+  { id: 'half', group: 'Soal', icon: 'rocket', tier: 3, title: 'Setengah Jalan', desc: 'Separuh dari semua soal benar', done: (s) => s.total > 0 && s.solved * 2 >= s.total },
+  { id: 'three-quarter', group: 'Soal', icon: 'rocket', tier: 3, title: 'Hampir Sampai', desc: 'Tiga perempat dari semua soal benar', done: (s) => s.total > 0 && s.solved * 4 >= s.total * 3 },
+  { id: 'all', group: 'Soal', icon: 'crown', tier: 4, title: 'Raja Lagu', desc: 'Semua soal di semua lagu benar', done: (s) => s.total > 0 && s.solved >= s.total },
+
+  // Streak
+  ...ladder('Streak', 'flame', 'streak', (s) => s.bestStreak, (n) => `Benar ${n} kali berturut-turut (boleh beda lagu)`, [
+    [3, 'Tiga Beruntun', 1], [5, 'Panas!', 1], [7, 'Tujuh Keajaiban', 2], [10, 'Api Membara', 2], [15, 'Tak Terbendung', 3],
+    [20, 'Badai Jawaban', 3], [25, 'Combo Master', 3], [30, 'Naga Api', 4], [40, 'Legenda Beruntun', 4], [50, 'Streak Abadi', 4],
+  ]),
+
+  // Poin & Level
+  ...ladder('Poin & Level', 'gem', 'points', (s) => s.points, (n) => `Kumpulkan ${n.toLocaleString('id-ID')} poin`, [
+    [50, 'Celengan Kecil', 1], [100, 'Seratus Poin', 1], [250, 'Kantong Koin', 1], [500, 'Peti Harta', 2], [1000, 'Seribu Poin', 2],
+    [2000, 'Kaya Raya', 3], [3000, 'Bintang Emas', 3], [5000, 'Sultan Poin', 3], [7500, 'Gunung Emas', 4], [10000, 'Raja Poin', 4],
+  ]),
+  ...ladder('Poin & Level', 'level', 'level', (s) => s.level, (n) => `Capai level ${n}`, [
+    [2, 'Naik Kelas', 1], [3, 'Penyanyi Pemula', 1], [5, 'Penyanyi Muda', 2], [7, 'Vokalis Kelas', 2], [10, 'Bintang Sekolah', 3],
+    [15, 'Idola Kota', 3], [20, 'Superstar', 3], [30, 'Megastar', 4], [50, 'Legenda Musik', 4],
+  ]),
+
+  // Lagu
+  { id: 'star', group: 'Lagu', icon: 'mic', tier: 1, title: 'Bintang Panggung', desc: 'Dapat 3 bintang di 1 lagu', done: (s) => s.songsDone >= 1 },
+  ...ladder('Lagu', 'mic', 'songs-done', (s) => s.songsDone, (n) => `Semua soal benar di ${n} lagu`, [
+    [2, 'Duet Juara', 1], [3, 'Trio Bintang', 2], [5, 'Band Sekolah', 2], [7, 'Tujuh Nada', 2], [10, 'Album Pertama', 3],
+    [15, 'Penyanyi Tur', 3], [20, 'Konser Akbar', 4], [25, 'Hall of Fame', 4],
+  ]),
+  ...ladder('Lagu', 'disc', 'played', (s) => s.songsCompleted, (n) => `Mainkan ${n} lagu sampai selesai`, [
+    [1, 'Lagu Pertama', 1], [3, 'Tiga Lagu Tuntas', 1], [5, 'Pendengar Setia', 2], [10, 'Playlist Penuh', 3], [20, 'Maraton Musik', 4],
+  ]),
+  ...ladder('Lagu', 'sparkles', 'perfect', (s) => s.perfectSongs, (n) => `Semua soal di ${n} lagu benar pada percobaan pertama`, [
+    [1, 'Tanpa Cela', 2], [3, 'Sempurna x3', 3], [5, 'Si Teliti', 3], [10, 'Mata Elang', 4], [15, 'Perfeksionis', 4],
+  ]),
+  ...ladder('Lagu', 'compass', 'started', (s) => s.songsStarted, (n) => `Benar minimal 1 soal di ${n} lagu`, [
+    [10, 'Petualang', 2], [20, 'Penjelajah Dunia', 3],
+  ]),
+  { id: 'explorer', group: 'Lagu', icon: 'compass', tier: 4, title: 'Penjelajah', desc: 'Benar minimal 1 soal di setiap lagu', done: (s) => s.songCount > 0 && s.songsStarted >= s.songCount },
+
+  // Tense
+  ...Object.entries(TENSES).map(([key, t]) => ({
+    id: `know-${key}`, group: 'Tense', icon: 'book', tier: 1, title: `Kenal ${t.label}`, desc: `Jawab benar 1 soal ${t.label}`, done: (s) => (s.tenseCorrect[key] ?? 0) >= 1,
+  })),
+  { id: 'tense', group: 'Tense', icon: 'brain', tier: 2, title: 'Ahli Tense', desc: 'Kuasai 1 tense (≥80% benar, min. 5 soal)', done: (s) => s.tensesMastered >= 1 },
+  ...Object.entries(TENSES).map(([key, t]) => ({
+    id: `master-${key}`, group: 'Tense', icon: 'cap', tier: 3, title: `Master ${t.label}`, desc: `Kuasai ${t.label} (≥80% benar, min. 5 soal)`, done: (s) => s.mastered.includes(key),
+  })),
+  ...ladder('Tense', 'book', 'past', (s) => s.tenseCorrect.SimplePast ?? 0, (n) => `${n} jawaban Simple Past benar`, [
+    [50, 'Pengelana Masa Lalu', 2], [100, 'Penjaga Sejarah', 3], [200, 'Mesin Waktu', 4],
+  ]),
+  ...ladder('Tense', 'book', 'present', (s) => s.tenseCorrect.SimplePresent ?? 0, (n) => `${n} jawaban Simple Present benar`, [
+    [50, 'Hidup Masa Kini', 2], [100, 'Raja Hari Ini', 3],
+  ]),
+  ...ladder('Tense', 'book', 'practiced', (s) => s.tensesPracticed, (n) => `Pernah menjawab soal dari ${n} tense berbeda`, [
+    [3, 'Coba-Coba Tense', 1], [6, 'Kolektor Tense', 2],
+  ]),
+  ...ladder('Tense', 'brain', 'mastered', (s) => s.tensesMastered, (n) => `Kuasai ${n} tense`, [
+    [2, 'Dua Tense', 2], [3, 'Tiga Serangkai', 3], [4, 'Empat Penjuru', 4], [6, 'Grandmaster Tense', 4],
+  ]),
+
+  // Kategori: one badge for the first finished song, one for all songs of that category
+  ...[['Pop', 'Anak Pop', 'Ikon Pop'], ['Lagu Anak', 'Ceria Bernyanyi', 'Juara Lagu Anak'], ['Lagu Klasik', 'Jiwa Klasik', 'Maestro Klasik'], ['Movie', 'Penonton Film', 'Bintang Film']]
+    .flatMap(([name, first, all]) => [
+      { id: `cat-${name}`, group: 'Kategori', icon: 'music', tier: 1, title: first, desc: `Semua soal benar di 1 lagu ${name}`, done: (s) => category(name)(s).done >= 1 },
+      { id: `cat-all-${name}`, group: 'Kategori', icon: 'trophy', tier: 4, title: all, desc: `Semua soal benar di semua lagu ${name}`, done: (s) => category(name)(s).count > 0 && category(name)(s).done >= category(name)(s).count },
+    ]),
+
+  // Usaha & Ketepatan
+  ...ladder('Usaha & Ketepatan', 'pen', 'answers', (s) => s.answers, (n) => `Jawab ${n} soal (benar atau salah)`, [
+    [50, 'Rajin Mencoba', 1], [100, 'Pantang Menyerah', 2], [250, 'Latihan Terus', 2], [500, 'Pekerja Keras', 3], [1000, 'Seribu Usaha', 4],
+  ]),
+  { id: 'acc-70', group: 'Usaha & Ketepatan', icon: 'crosshair', tier: 1, title: 'Bidikan Bagus', desc: 'Ketepatan ≥70% (min. 20 jawaban)', done: accuracy(70, 20) },
+  { id: 'acc-80', group: 'Usaha & Ketepatan', icon: 'crosshair', tier: 2, title: 'Penembak Jitu', desc: 'Ketepatan ≥80% (min. 50 jawaban)', done: accuracy(80, 50) },
+  { id: 'acc-90', group: 'Usaha & Ketepatan', icon: 'crosshair', tier: 3, title: 'Hampir Sempurna', desc: 'Ketepatan ≥90% (min. 100 jawaban)', done: accuracy(90, 100) },
+  { id: 'acc-95', group: 'Usaha & Ketepatan', icon: 'crosshair', tier: 4, title: 'Akurasi Dewa', desc: 'Ketepatan ≥95% (min. 200 jawaban)', done: accuracy(95, 200) },
 ]
+
+// ACHIEVEMENTS by group (in order of first appearance), each group easiest first
+export function achievementGroups() {
+  const groups = Map.groupBy(ACHIEVEMENTS, (a) => a.group)
+  return [...groups].map(([name, list]) => ({ name, list: list.toSorted((a, b) => a.tier - b.tier) }))
+}
 
 // The song to suggest next: one already started but not finished, else the first untouched one.
 export function nextSong(songs) {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ACHIEVEMENTS, blankToAsk, currentLineIndex, formatMs, gameStats, levelFor, nextSong, shuffle, songDone, songShelves, splitLine, stars } from './lyrics.js'
+import { ACHIEVEMENTS, TIERS, blankToAsk, currentLineIndex, formatMs, gameStats, levelFor, nextSong, shuffle, songDone, songShelves, splitLine, stars } from './lyrics.js'
+import { ACHIEVEMENT_ICONS } from './achievementIcons.js'
 
 test('splitLine keeps punctuation outside the blank', () => {
   assert.deepEqual(splitLine('Pussycat, pussycat, where have you been?', 5), { before: 'Pussycat, pussycat, where have you ', word: 'been', after: '?' })
@@ -56,17 +57,26 @@ test('levelFor: 200 points per level', () => {
 
 test('gameStats + achievements + nextSong come from song/tense progress', () => {
   const songs = [
-    { id: 1, totalBlanks: 4, correctBlanks: 4, points: 80 },
-    { id: 2, totalBlanks: 8, correctBlanks: 2, points: 20 }, // one answer came after the song was finished: no points
-    { id: 3, totalBlanks: 6, correctBlanks: 0, points: 0 },
+    { id: 1, totalBlanks: 4, correctBlanks: 4, points: 80, category: 'Pop, Movie', completed: true, firstTryCorrect: 4 },
+    { id: 2, totalBlanks: 8, correctBlanks: 2, points: 20, category: 'Pop', firstTryCorrect: 1 }, // one answer came after the song was finished: no points
+    { id: 3, totalBlanks: 6, correctBlanks: 0, points: 0, category: 'Lagu Anak', firstTryCorrect: 0 },
   ]
-  const s = gameStats(songs, [{ tense: 'SimplePast', total: 5, correct: 4 }, { tense: 'SimplePresent', total: 2, correct: 2 }])
-  assert.deepEqual(s, { solved: 6, total: 18, points: 100, songsDone: 1, songsStarted: 2, songCount: 3, tensesMastered: 1 })
-  assert.deepEqual(ACHIEVEMENTS.filter((a) => a.done(s)).map((a) => a.id), ['first', 'star', 'tense'])
+  const s = gameStats(songs, [{ tense: 'SimplePast', total: 5, correct: 4 }, { tense: 'SimplePresent', total: 2, correct: 2 }], 4)
+  assert.deepEqual(s, {
+    solved: 6, total: 18, points: 100, level: 1, songsDone: 1, songsStarted: 2, songsCompleted: 1, perfectSongs: 1, bestStreak: 4, songCount: 3,
+    answers: 7, correctAnswers: 6, tenseCorrect: { SimplePast: 4, SimplePresent: 2 }, mastered: ['SimplePast'], tensesMastered: 1, tensesPracticed: 2,
+    categories: { Pop: { done: 1, count: 2 }, Movie: { done: 1, count: 1 }, 'Lagu Anak': { done: 0, count: 1 } },
+  })
+  assert.deepEqual(ACHIEVEMENTS.filter((a) => a.done(s)).map((a) => a.id), [
+    'first', 'solved-5', 'quarter', 'streak-3', 'points-50', 'points-100', 'star', 'played-1', 'perfect-1',
+    'know-SimplePresent', 'know-SimplePast', 'tense', 'master-SimplePast', 'cat-Pop', 'cat-Movie', 'cat-all-Movie',
+  ])
   assert.equal(nextSong(songs).id, 2) // started but unfinished beats untouched
   assert.equal(nextSong([songs[0], songs[2]]).id, 3)
   assert.equal(nextSong([songs[0]]), null)
   assert.equal(ACHIEVEMENTS.filter((a) => a.done(gameStats([]))).length, 0)
+  assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, ACHIEVEMENTS.length) // ids are React keys
+  assert.ok(ACHIEVEMENTS.every((a) => ACHIEVEMENT_ICONS[a.icon] && TIERS[a.tier]))
 })
 
 test('songShelves: finished vs still playing', () => {

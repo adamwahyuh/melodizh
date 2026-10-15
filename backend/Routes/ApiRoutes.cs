@@ -26,6 +26,16 @@ public static class ApiRoutes
         api.MapPost("/songs/{id:int}/complete", SongsController.Complete).WithTags("Songs").Returns<object>();
         api.MapPost("/blanks/{id:int}/answer", BlanksController.Answer).WithTags("Songs").Returns<AnswerResponse>();
         api.MapGet("/ranking", RankingController.Class).WithTags("Ranking").Returns<RankingResponse>();
+        api.MapGet("/ranking/global", RankingController.Global).WithTags("Ranking").Returns<RankingResponse>();
+        api.MapGet("/ranking/friends", RankingController.Friends).WithTags("Ranking").Returns<RankingResponse>().AddEndpointFilter(Http.StudentOnly);
+
+        var friends = api.MapGroup("/friends").WithTags("Friends").AddEndpointFilter(Http.StudentOnly).Returns<object>(403);
+        friends.MapGet("", FriendsController.List).Returns<FriendsResponse>();
+        friends.MapGet("/search", FriendsController.Search).Returns<List<FriendSearchItem>>();
+        friends.MapPost("/requests", FriendsController.Send).Returns<FriendStatus>();
+        friends.MapPost("/requests/{id:int}/accept", FriendsController.Accept).Returns<object>();
+        friends.MapPost("/requests/{id:int}/reject", FriendsController.Reject).Returns<object>();
+        friends.MapDelete("/{userId}", FriendsController.Remove).Returns<object>();
         api.MapGet("/profiles/{id}", ProfilesController.Get).WithTags("Profiles").Returns<ProfileResponse>();
 
         var teacher = api.MapGroup("").RequireAuthorization(Http.TeacherRole).Returns<object>(403);

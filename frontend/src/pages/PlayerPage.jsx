@@ -61,10 +61,10 @@ export default function PlayerPage() {
 
   useEffect(() => {
     api(`/songs/${id}`)
-      .then((s) => setSong({
-        ...s,
-        lines: s.lines.map((l) => (l.blank ? { ...l, blank: { ...l.blank, options: shuffle(l.blank.options) } } : l)),
-      }))
+      .then((s) => {
+        setSong({ ...s, lines: s.lines.map((l) => (l.blank ? { ...l, blank: { ...l.blank, options: shuffle(l.blank.options) } } : l)) })
+        setStreak(s.currentStreak) // the streak carries on from earlier songs
+      })
       .catch((e) => setError(e.message))
   }, [id])
 
@@ -148,7 +148,6 @@ export default function PlayerPage() {
     setAnswered({})
     setFeedback(null)
     setEnded(false)
-    setStreak(0)
     setTimeMs(0)
     player?.seekTo(0, true)
     player?.playVideo()

@@ -1,11 +1,12 @@
-import { ArrowLeft, Crown, Disc3, GraduationCap, Headphones, Medal, Play, School, Settings, Trophy, UserRound, Zap } from 'lucide-react'
+import { ArrowLeft, Crown, Disc3, Flame, GraduationCap, Headphones, Medal, Play, School, Settings, Trophy, UserRound, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { CARD_COLORS } from '../fun'
-import { ACHIEVEMENTS, gameStats, levelFor, songShelves, stars } from '../lyrics'
+import { ACHIEVEMENTS, TIERS, gameStats, levelFor, songShelves, stars } from '../lyrics'
 import Avatar, { MoodBadge } from './Avatar'
+import FriendButton from './FriendButton'
 import Loading from './Loading'
 import Mascot from './Mascot'
 import { ACHIEVEMENT_ICONS } from '../achievementIcons'
@@ -62,8 +63,8 @@ function PlayingCard({ song, i, isMe }) {
   )
 }
 
-function EarnedBadges({ songs, tenses, isMe }) {
-  const earned = ACHIEVEMENTS.filter((a) => a.done(gameStats(songs, tenses)))
+function EarnedBadges({ songs, tenses, bestStreak, isMe }) {
+  const earned = ACHIEVEMENTS.filter((a) => a.done(gameStats(songs, tenses, bestStreak))).toSorted((a, b) => b.tier - a.tier) // hardest first
   return (
     <>
       <div className="section-head">
@@ -73,14 +74,15 @@ function EarnedBadges({ songs, tenses, isMe }) {
       {earned.length === 0 ? (
         <div className="card empty"><Mascot message={isMe ? 'Belum ada lencana. Jawab soal dengan benar untuk dapat lencana pertamamu!' : 'Belum ada lencana.'} /></div>
       ) : (
-        <div className="achievements">
+        <div className="achievements achievements-scroll" tabIndex={0} role="region" aria-label="Daftar lencana, geser ke samping">
           {earned.map((a, i) => {
-            const Icon = ACHIEVEMENT_ICONS[a.id]
+            const Icon = ACHIEVEMENT_ICONS[a.icon]
             return (
-              <motion.div key={a.id} className="achievement" {...pop(i)}>
+              <motion.div key={a.id} className={`achievement tier-${a.tier}`} {...pop(Math.min(i, 12))}>
                 <span className="icon" aria-hidden><Icon size={30} /></span>
                 <b>{a.title}</b>
                 <p>{a.desc}</p>
+                <span className="tier-chip">{TIERS[a.tier]}</span>
               </motion.div>
             )
           })}
@@ -117,16 +119,17 @@ function SongShelves({ songs, isMe }) {
   )
 }
 
-// Your own profile (/profile), or a classmate's / any student's for teachers (/profile/:id; the server checks who may see it).
+// Your own profile (/profile), or another student's (/profile/:id); teachers see anyone's. The server checks who may see it.
 export default function ProfilePage() {
   const { id = 'me' } = useParams()
   const navigate = useNavigate()
   const [loaded, setLoaded] = useState(null) // { id, profile }
   const [error, setError] = useState('')
 
+  const [version, setVersion] = useState(0) // bumped to reload after a friend action
   useEffect(() => {
     api(`/profiles/${id}`).then((profile) => setLoaded({ id, profile })).catch((e) => setError(e.message))
-  }, [id])
+  }, [id, version])
   const p = loaded?.id === id ? loaded.profile : null // stale while moving to another profile
 
   if (error) return <p className="error" role="alert">{error} <Link to="/ranking">Kembali</Link></p>
@@ -145,6 +148,8 @@ export default function ProfilePage() {
           <p className="muted">
             {p.isTeacher ? <><GraduationCap size={16} /> Guru</> : <><School size={16} /> {p.className ?? 'Belum masuk kelas'}</>}
           </p>
+          {/* only between two students (null otherwise) */}
+          {p.friendship && <FriendButton userId={p.id} name={p.fullName} friendship={p.friendship} onChange={() => setVersion((v) => v + 1)} />}
         </div>
         {p.isMe && <Link to="/settings" className="settings-link" title="Edit profil & pengaturan" aria-label="Edit profil dan pengaturan"><Settings size={26} /></Link>}
       </section>
@@ -154,12 +159,13 @@ export default function ProfilePage() {
           <div className="stat-tiles">
             <div className="stat c-peach"><b>{p.points}</b><span><Zap size={16} /> Poin</span></div>
             <div className="stat c-lavender"><b>{levelFor(p.points).level}</b><span>Level</span></div>
+            <div className="stat c-pink"><b>{p.bestStreak}</b><span><Flame size={16} /> Rekor streak</span></div>
             <div className="stat c-mint">
               <b>{p.rank ? <>#{p.rank}<small className="small muted">/{p.classSize}</small></> : '-'}</b>
               <span><Crown size={16} /> Peringkat kelas</span>
             </div>
           </div>
-          <EarnedBadges songs={p.songs} tenses={p.tenses} isMe={p.isMe} />
+          <EarnedBadges songs={p.songs} tenses={p.tenses} bestStreak={p.bestStreak} isMe={p.isMe} />
           <SongShelves songs={p.songs} isMe={p.isMe} />
         </>
       )}

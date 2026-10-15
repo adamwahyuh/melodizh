@@ -11,6 +11,20 @@ public class AppUser : IdentityUser
     public string? Avatar { get; set; } // file name in Data/avatars, null = show the initial
     public string? Mood { get; set; } // one of MeController.Moods, null = none
     public bool ProfileSetUp { get; set; } // false until the first profile save; students must pick a photo + mood first
+    public int CurrentStreak { get; set; } // correct answers in a row, across songs; any wrong answer resets it (BlanksController.Answer)
+    public int BestStreak { get; set; } // highest CurrentStreak ever
+}
+
+// A friend request between two students (Accepted = false) or, once accepted, a friendship. One row per pair.
+public class Friendship
+{
+    public int Id { get; set; }
+    public string RequesterId { get; set; } = "";
+    public AppUser Requester { get; set; } = null!;
+    public string AddresseeId { get; set; } = "";
+    public AppUser Addressee { get; set; } = null!;
+    public bool Accepted { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
 public class Classroom
