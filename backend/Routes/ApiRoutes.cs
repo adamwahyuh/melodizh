@@ -1,39 +1,54 @@
 using Melodizh.Api.Controllers;
+using Melodizh.Api.Dtos;
+using Melodizh.Api.Dtos.Responses;
 
 namespace Melodizh.Api.Routes;
 
 // Every API route in one place; the handlers live in Controllers/.
+// Returns<T>() tells Swagger what `data` holds; every response is an ApiResponse (see Http.Ok / Http.Error).
 public static class ApiRoutes
 {
     public static void MapApiRoutes(this WebApplication app)
     {
         // username + password; kids don't have email and can't register themselves
-        var auth = app.MapGroup("/api/auth");
-        auth.MapPost("/login", AuthController.Login);
-        auth.MapPost("/teacher/login", AuthController.TeacherLogin);
+        var auth = app.MapGroup("/api/auth").WithTags("Auth").Returns<object>(400, 401, 403);
+        auth.MapPost("/login", AuthController.Login).Returns<TokenResponse>();
+        auth.MapPost("/teacher/login", AuthController.TeacherLogin).Returns<TokenResponse>();
 
-        var api = app.MapGroup("/api").RequireAuthorization();
-        api.MapGet("/me", MeController.Me);
-        api.MapGet("/me/progress", MeController.Progress);
-        api.MapGet("/songs", SongsController.List);
-        api.MapGet("/songs/{id:int}", SongsController.Get);
-        api.MapPost("/me/password", MeController.ChangePassword);
-        api.MapPut("/me/profile", MeController.UpdateProfile);
-        api.MapGet("/avatars", MeController.Avatars);
-        api.MapPost("/songs/{id:int}/complete", SongsController.Complete);
-        api.MapPost("/blanks/{id:int}/answer", BlanksController.Answer);
-        api.MapGet("/ranking", RankingController.Class);
-        api.MapGet("/profiles/{id}", ProfilesController.Get);
+        var api = app.MapGroup("/api").RequireAuthorization().Returns<object>(400, 401, 404);
+        api.MapGet("/me", MeController.Me).WithTags("Me").Returns<MeResponse>();
+        api.MapGet("/me/progress", MeController.Progress).WithTags("Me").Returns<List<TenseProgress>>();
+        api.MapPost("/me/password", MeController.ChangePassword).WithTags("Me").Returns<object>();
+        api.MapPut("/me/profile", MeController.UpdateProfile).WithTags("Me").Returns<object>();
+        api.MapGet("/avatars", MeController.Avatars).WithTags("Me").Returns<List<string>>();
+        api.MapGet("/songs", SongsController.List).WithTags("Songs").Returns<List<SongSummary>>();
+        api.MapGet("/songs/{id:int}", SongsController.Get).WithTags("Songs").Returns<SongDetail>();
+        api.MapPost("/songs/{id:int}/complete", SongsController.Complete).WithTags("Songs").Returns<object>();
+        api.MapPost("/blanks/{id:int}/answer", BlanksController.Answer).WithTags("Songs").Returns<AnswerResponse>();
+        api.MapGet("/ranking", RankingController.Class).WithTags("Ranking").Returns<RankingResponse>();
+        api.MapGet("/profiles/{id}", ProfilesController.Get).WithTags("Profiles").Returns<ProfileResponse>();
 
-        var teacher = api.MapGroup("").RequireAuthorization(Http.TeacherRole);
-        teacher.MapPut("/songs/{id:int}/timings", SongsController.SaveTimings);
-        teacher.MapGet("/classes", ClassesController.List);
-        teacher.MapPost("/classes", ClassesController.Create);
-        teacher.MapPut("/classes/{id:int}", ClassesController.Rename);
-        teacher.MapDelete("/classes/{id:int}", ClassesController.Delete);
-        teacher.MapGet("/students", StudentsController.List);
-        teacher.MapPost("/students", StudentsController.Create);
-        teacher.MapPut("/students/{id}", StudentsController.Update);
-        teacher.MapDelete("/students/{id}", StudentsController.Delete);
+        var teacher = api.MapGroup("").RequireAuthorization(Http.TeacherRole).Returns<object>(403);
+        teacher.MapPut("/songs/{id:int}/timings", SongsController.SaveTimings).WithTags("Songs").Returns<object>();
+        teacher.MapGet("/classes", ClassesController.List).WithTags("Classes").Returns<List<ClassResponse>>();
+        teacher.MapPost("/classes", ClassesController.Create).WithTags("Classes").Returns<ClassResponse>();
+        teacher.MapPut("/classes/{id:int}", ClassesController.Rename).WithTags("Classes").Returns<object>();
+        teacher.MapDelete("/classes/{id:int}", ClassesController.Delete).WithTags("Classes").Returns<object>();
+        teacher.MapGet("/students", StudentsController.List).WithTags("Students").Returns<List<StudentResponse>>();
+        teacher.MapPost("/students", StudentsController.Create).WithTags("Students").Returns<CreatedStudentResponse>();
+        teacher.MapPut("/students/{id}", StudentsController.Update).WithTags("Students").Returns<object>();
+        teacher.MapDelete("/students/{id}", StudentsController.Delete).WithTags("Students").Returns<object>();
+    }
+
+    // Documents ApiResponse<T> for the given status codes (200 by default) in Swagger.
+    static RouteHandlerBuilder Returns<T>(this RouteHandlerBuilder b, params int[] codes) => Add<T, RouteHandlerBuilder>(b, codes);
+
+    static RouteGroupBuilder Returns<T>(this RouteGroupBuilder b, params int[] codes) => Add<T, RouteGroupBuilder>(b, codes);
+
+    static TBuilder Add<T, TBuilder>(TBuilder b, int[] codes) where TBuilder : IEndpointConventionBuilder
+    {
+        foreach (var code in codes.Length == 0 ? [200] : codes)
+            b.WithMetadata(new ProducesResponseTypeMetadata(code, typeof(ApiResponse<T>), ["application/json"]));
+        return b;
     }
 }

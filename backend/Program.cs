@@ -8,7 +8,7 @@ using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecurity>()); // Swagger UI at /swagger (dev only)
 builder.Services.AddDbContext<AppDb>(o => o.UseSqlite(builder.Configuration.GetConnectionString("Db")));
 builder.Services.AddIdentityApiEndpoints<AppUser>(o =>
     {
@@ -28,7 +28,15 @@ builder.Services.AddAuthorizationBuilder()
 
 var app = builder.Build();
 await app.InitDatabase();
-if (app.Environment.IsDevelopment()) app.MapOpenApi();
+app.UseApiErrorHandler();
+// explicit, so 401/403 from auth pass through the error handler (the implicit ones would run before it)
+app.UseAuthentication();
+app.UseAuthorization();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "Melodizh API"));
+}
 // avatar images are public (an <img> can't send the bearer token); /api so the Vite proxy forwards them
 Directory.CreateDirectory(MeController.AvatarDir(app.Environment));
 app.UseStaticFiles(new StaticFileOptions

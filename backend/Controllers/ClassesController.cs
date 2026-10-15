@@ -1,17 +1,17 @@
 using Melodizh.Api.Data;
+using Melodizh.Api.Dtos.Requests;
+using Melodizh.Api.Dtos.Responses;
 using Microsoft.EntityFrameworkCore;
 using static Melodizh.Api.Controllers.Http;
 
 namespace Melodizh.Api.Controllers;
 
-public record ClassRequest(string? Name);
-
 // Teacher only (see ApiRoutes).
 public static class ClassesController
 {
     public static async Task<IResult> List(AppDb db) =>
-        Results.Ok(await db.Classrooms.OrderBy(c => c.Name)
-            .Select(c => new { c.Id, c.Name, StudentCount = c.Students.Count }).ToListAsync());
+        Ok(await db.Classrooms.OrderBy(c => c.Name)
+            .Select(c => new ClassResponse(c.Id, c.Name, c.Students.Count)).ToListAsync());
 
     public static async Task<IResult> Create(ClassRequest req, AppDb db)
     {
@@ -19,24 +19,24 @@ public static class ClassesController
         var c = new Classroom { Name = req.Name!.Trim() };
         db.Classrooms.Add(c);
         await db.SaveChangesAsync();
-        return Results.Ok(new { c.Id, c.Name, StudentCount = 0 });
+        return Ok(new ClassResponse(c.Id, c.Name, 0), "Kelas dibuat.");
     }
 
     public static async Task<IResult> Rename(int id, ClassRequest req, AppDb db)
     {
         var c = await db.Classrooms.FindAsync(id);
-        if (c is null) return Results.NotFound();
+        if (c is null) return NotFound("Kelas tidak ditemukan.");
         if (await ValidName(req, db, id) is { } error) return error;
         c.Name = req.Name!.Trim();
         await db.SaveChangesAsync();
-        return Results.Ok();
+        return Ok("Kelas diganti namanya.");
     }
 
     // Students in the class are kept (ClassroomId is set to null by the FK).
     public static async Task<IResult> Delete(int id, AppDb db)
     {
         var deleted = await db.Classrooms.Where(c => c.Id == id).ExecuteDeleteAsync();
-        return deleted == 0 ? Results.NotFound() : Results.Ok();
+        return deleted == 0 ? NotFound("Kelas tidak ditemukan.") : Ok("Kelas dihapus.");
     }
 
     static async Task<IResult?> ValidName(ClassRequest req, AppDb db, int? exceptId)

@@ -1,11 +1,11 @@
 using System.Security.Claims;
 using Melodizh.Api.Data;
+using Melodizh.Api.Dtos.Requests;
+using Melodizh.Api.Dtos.Responses;
 using Microsoft.EntityFrameworkCore;
 using static Melodizh.Api.Controllers.Http;
 
 namespace Melodizh.Api.Controllers;
-
-public record AnswerRequest(string? Answer);
 
 public static class BlanksController
 {
@@ -14,7 +14,7 @@ public static class BlanksController
     public static async Task<IResult> Answer(int id, AnswerRequest req, AppDb db, ClaimsPrincipal user)
     {
         var blank = await db.Blanks.FindAsync(id);
-        if (blank is null) return Results.NotFound();
+        if (blank is null) return NotFound("Soal tidak ditemukan.");
         var given = req.Answer?.Trim() ?? "";
         if (given.Length is 0 or > 100) return Error("Jawaban tidak valid.");
 
@@ -35,7 +35,7 @@ public static class BlanksController
         }
         db.Attempts.Add(new Attempt { UserId = uid, BlankId = id, GivenAnswer = given, IsCorrect = correct, Points = points });
         await db.SaveChangesAsync();
-        return Results.Ok(new { IsCorrect = correct, CorrectAnswer = blank.Answer, Tense = blank.Tense.ToString(), Points = points, Streak = streak });
+        return Ok(new AnswerResponse(correct, blank.Answer, blank.Tense.ToString(), points, streak));
     }
 
     // Correct answers in a row just before a blank at line `order`, from this song's attempts (newest first).

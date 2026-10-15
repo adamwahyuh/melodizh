@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Melodizh.Api.Data;
+using Melodizh.Api.Dtos.Responses;
 using Microsoft.EntityFrameworkCore;
 using static Melodizh.Api.Controllers.Http;
 
@@ -17,14 +18,14 @@ public static class ProfilesController
         var p = await db.Users.Where(u => u.Id == id)
             .Select(u => new { u.UserName, u.FullName, u.Avatar, u.Mood, u.ClassroomId, ClassName = u.Classroom != null ? u.Classroom.Name : null })
             .FirstOrDefaultAsync();
-        if (p is null) return id == uid ? Results.Unauthorized() : Results.NotFound();
+        if (p is null) return id == uid ? Unauthorized() : NotFound("Profil tidak ditemukan.");
 
         var isMe = id == uid;
         var viewerIsTeacher = IsTeacher(user);
         if (!isMe && !viewerIsTeacher)
         {
             var myClass = await db.Users.Where(u => u.Id == uid).Select(u => u.ClassroomId).FirstOrDefaultAsync();
-            if (myClass is null || myClass != p.ClassroomId) return Results.NotFound();
+            if (myClass is null || myClass != p.ClassroomId) return NotFound("Profil tidak ditemukan.");
         }
         var isTeacher = await db.UserRoles.AnyAsync(r => r.UserId == id && db.Roles.Any(x => x.Id == r.RoleId && x.Name == TeacherRole));
 
@@ -33,15 +34,12 @@ public static class ProfilesController
         var classPoints = p.ClassroomId is null ? [] : await db.Users.Where(u => u.ClassroomId == p.ClassroomId)
             .Select(u => db.Attempts.Where(a => a.UserId == u.Id).Sum(a => a.Points)).ToListAsync();
 
-        return Results.Ok(new
-        {
-            Id = id,
-            Username = isMe || viewerIsTeacher ? p.UserName : null,
-            p.FullName, p.Avatar, p.Mood, p.ClassName, IsTeacher = isTeacher, IsMe = isMe, Points = points,
-            Rank = p.ClassroomId is null ? (int?)null : classPoints.Count(x => x > points) + 1,
-            ClassSize = classPoints.Count,
-            Songs = isTeacher ? null : await SongsController.SongsFor(db, id),
-            Tenses = isTeacher ? null : await MeController.ProgressFor(db, id),
-        });
+        return Ok(new ProfileResponse(
+            id, isMe || viewerIsTeacher ? p.UserName : null, p.FullName, p.Avatar, p.Mood, p.ClassName,
+            isTeacher, isMe, points,
+            p.ClassroomId is null ? null : classPoints.Count(x => x > points) + 1,
+            classPoints.Count,
+            isTeacher ? null : await SongsController.SongsFor(db, id),
+            isTeacher ? null : await MeController.ProgressFor(db, id)));
     }
 }

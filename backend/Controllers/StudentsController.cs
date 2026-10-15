@@ -1,12 +1,11 @@
 using Melodizh.Api.Data;
+using Melodizh.Api.Dtos.Requests;
+using Melodizh.Api.Dtos.Responses;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using static Melodizh.Api.Controllers.Http;
 
 namespace Melodizh.Api.Controllers;
-
-public record CreateStudentRequest(string? Username, string? FullName, string? Password, int? ClassId);
-public record UpdateStudentRequest(string? FullName, int? ClassId, string? Password); // Password null/empty = keep
 
 // Teacher only (see ApiRoutes). Kids can't register themselves, so this is the only way to create a student.
 public static class StudentsController
@@ -19,7 +18,7 @@ public static class StudentsController
         // distinct correct blanks per student, same measure as the kids' own XP
         var solved = await db.Attempts.Where(a => a.IsCorrect).Select(a => new { a.UserId, a.BlankId }).Distinct()
             .GroupBy(a => a.UserId).Select(g => new { UserId = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.UserId, x => x.Count);
-        return Results.Ok(students.Select(s => new { s.Id, Username = s.UserName, s.FullName, s.Avatar, s.ClassId, Solved = solved.GetValueOrDefault(s.Id) }));
+        return Ok(students.Select(s => new StudentResponse(s.Id, s.UserName, s.FullName, s.Avatar, s.ClassId, solved.GetValueOrDefault(s.Id))).ToList());
     }
 
     public static async Task<IResult> Create(CreateStudentRequest req, UserManager<AppUser> users, AppDb db)
@@ -30,13 +29,13 @@ public static class StudentsController
         var student = new AppUser { UserName = username, FullName = req.FullName!.Trim(), ClassroomId = req.ClassId };
         var result = await users.CreateAsync(student, req.Password ?? "");
         if (!result.Succeeded) return Error(Describe(result));
-        return Results.Ok(new { student.Id });
+        return Ok(new CreatedStudentResponse(student.Id), "Akun murid dibuat.");
     }
 
     public static async Task<IResult> Update(string id, UpdateStudentRequest req, UserManager<AppUser> users, AppDb db)
     {
         var student = await FindStudent(id, users);
-        if (student is null) return Results.NotFound();
+        if (student is null) return NotFound("Murid tidak ditemukan.");
         if (await CheckFields(req.FullName, req.ClassId, db) is { } error) return error;
         if (!string.IsNullOrEmpty(req.Password))
         {
@@ -47,16 +46,16 @@ public static class StudentsController
         student.FullName = req.FullName!.Trim();
         student.ClassroomId = req.ClassId;
         var result = await users.UpdateAsync(student);
-        return result.Succeeded ? Results.Ok() : Error(Describe(result));
+        return result.Succeeded ? Ok("Data murid disimpan.") : Error(Describe(result));
     }
 
     // Also deletes the student's attempts (FK cascade).
     public static async Task<IResult> Delete(string id, UserManager<AppUser> users)
     {
         var student = await FindStudent(id, users);
-        if (student is null) return Results.NotFound();
+        if (student is null) return NotFound("Murid tidak ditemukan.");
         var result = await users.DeleteAsync(student);
-        return result.Succeeded ? Results.Ok() : Error(Describe(result));
+        return result.Succeeded ? Ok("Murid dihapus.") : Error(Describe(result));
     }
 
     // Never lets these endpoints touch a teacher account.

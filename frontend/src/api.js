@@ -27,16 +27,17 @@ export async function api(path, { body, method } = {}) {
   } catch {
     throw new ApiError('Tidak bisa terhubung ke server. Apakah backend sudah jalan?', 0)
   }
+  // every response is { statusCode, message, data } (backend Dtos/ApiResponse.cs)
   const text = await res.text()
-  const data = text ? JSON.parse(text) : null
+  const json = text ? JSON.parse(text) : null
   if (!res.ok) {
     if (res.status === 401 && getToken()) {
       logout()
       window.location.assign('/login') // token expired: back to login
     }
-    throw new ApiError(data?.error ?? data?.title ?? `Terjadi kesalahan (${res.status})`, res.status)
+    throw new ApiError(json?.message ?? `Terjadi kesalahan (${res.status})`, res.status)
   }
-  return data
+  return json?.data ?? null
 }
 
 // Students and teachers sign in on separate pages; there is no self-registration (teachers create student accounts).
