@@ -10,7 +10,7 @@ namespace Melodizh.Api.Data;
 // updates lines/blanks in place, so kids' existing attempts survive edits to timings or lyrics.
 public static class SongImporter
 {
-    record SongFile(string Title, string Artist, string YoutubeId, List<LineFile> Lines);
+    record SongFile(string Title, string Artist, string YoutubeId, string? Category, List<LineFile> Lines);
     record LineFile(int T, string Text, BlankFile? Blank);
     record BlankFile(int Word, int? At, string Answer, Tense Tense, List<string> Options);
 
@@ -50,6 +50,9 @@ public static class SongImporter
         song.Title = f.Title;
         song.Artist = f.Artist;
         song.YoutubeId = f.YoutubeId;
+        // comma-separated, e.g. "Pop, Movie"; stored tidied as "Pop,Movie" so the client can just split on ','
+        var categories = (f.Category ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct();
+        song.Category = categories.Any() ? string.Join(',', categories) : "Lainnya";
 
         var lines = song.Lines.OrderBy(l => l.Order).ToList();
         for (var i = 0; i < f.Lines.Count; i++)

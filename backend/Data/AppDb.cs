@@ -10,6 +10,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
     public DbSet<Blank> Blanks => Set<Blank>();
     public DbSet<Attempt> Attempts => Set<Attempt>();
     public DbSet<Classroom> Classrooms => Set<Classroom>();
+    public DbSet<SongCompletion> SongCompletions => Set<SongCompletion>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -18,6 +19,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
         b.Entity<Blank>().Property(x => x.Tense).HasConversion<string>();
         b.Entity<Blank>().PrimitiveCollection(x => x.Options); // stored as JSON column
         b.Entity<Attempt>().HasIndex(x => new { x.UserId, x.BlankId });
+        b.Entity<SongCompletion>().HasKey(x => new { x.UserId, x.SongId });
         b.Entity<Classroom>().HasIndex(x => x.Name).IsUnique();
         b.Entity<Classroom>().Property(x => x.Name).UseCollation("NOCASE"); // "Kelas 1A" == "kelas 1a"
         // deleting a class keeps its students, they just become "tanpa kelas"

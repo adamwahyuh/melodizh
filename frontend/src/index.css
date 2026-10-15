@@ -173,7 +173,8 @@ button, .btn { font: inherit; cursor: pointer; }
 .topbar nav a:hover { background: var(--primary-soft); color: var(--text); }
 .topbar nav a.active { background: var(--primary); color: #fff; }
 .topbar .user { margin-left: auto; display: flex; gap: 10px; align-items: center; }
-.avatar-chip { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.avatar-chip { display: flex; align-items: center; gap: 8px; font-weight: 600; color: inherit; text-decoration: none; border-radius: 999px; padding: 2px 10px 2px 2px; }
+.avatar-chip:hover, .avatar-chip.active { background: var(--primary-soft); }
 .avatar {
   width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
   background: linear-gradient(135deg, var(--sky), var(--primary)); color: #fff; font-weight: 700;
@@ -353,14 +354,29 @@ button, .btn { font: inherit; cursor: pointer; }
   width: 100%; aspect-ratio: 16 / 9; background: #1f2544; border-radius: var(--radius); overflow: hidden;
   box-shadow: var(--shadow-lg); border: 6px solid #fff;
 }
+.video-wrap { position: relative; }
 .video-wrap iframe { width: 100%; height: 100%; display: block; }
+.video-shield { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
+.video-shield.covered { background: #1f2544 center / cover no-repeat; }
+/* shortcut: YouTube's title bar (share, watch later) can't be turned off, so make the iframe 120px taller and crop it;
+   the 16:9 video letterboxes into the extra space, so only the bars are cut. Raise --yt-crop if the bar still peeks in. */
+.video-wrap.clean { --yt-crop: 60px; }
+.video-wrap.clean iframe { position: absolute; left: 0; top: calc(-1 * var(--yt-crop)); height: calc(100% + 2 * var(--yt-crop)); }
+.timeline { display: flex; align-items: center; gap: 12px; }
+.timeline input[type=range] { flex: 1; min-width: 0; accent-color: var(--primary); height: 24px; }
+.timeline .small { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.no-points { margin: 8px 0 0; }
+.points-pop { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 1.4rem; font-weight: 800; color: var(--reward); }
 .start-btn { align-self: center; }
 
 .lyrics {
   list-style: none; margin: 0; padding: 12px;
   background: #fff; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
-  max-height: 72vh; overflow-y: auto;
+  position: relative; /* offsetTop of the lines is measured from here */
+  --lyrics-h: 72vh; max-height: var(--lyrics-h); overflow-y: auto;
 }
+/* half a box of space above and below, so the first and last lines can sit in the middle too */
+.lyrics::before, .lyrics::after { content: ''; display: block; height: calc(var(--lyrics-h) / 2 - 40px); }
 .lyrics li { padding: 10px 14px; border-radius: var(--radius-sm); font-size: 1.15rem; color: var(--muted); transition: background var(--normal), color var(--normal), transform var(--normal); }
 .lyrics li.past { color: var(--text); opacity: 0.55; }
 .lyrics li.active { background: var(--yellow-soft); color: var(--text); font-weight: 700; font-size: 1.3rem; transform: scale(1.02); }
@@ -416,9 +432,9 @@ button, .btn { font: inherit; cursor: pointer; }
 .tense-list { display: flex; flex-direction: column; gap: 18px; }
 .tense-row { display: grid; grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 2fr) auto; gap: 14px; align-items: center; }
 .tense-badge { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
-.tense-badge.gold { background: var(--yellow-soft); color: var(--reward-dark); }
-.tense-badge.silver { background: #eef0f6; color: #6b7390; }
-.tense-badge.bronze { background: var(--peach-soft); color: #b5592a; }
+:is(.tense-badge, .rank).gold { background: var(--yellow-soft); color: var(--reward-dark); }
+:is(.tense-badge, .rank).silver { background: #eef0f6; color: #6b7390; }
+:is(.tense-badge, .rank).bronze { background: var(--peach-soft); color: #b5592a; }
 .bar { height: 18px; background: var(--primary-soft); border-radius: 999px; overflow: hidden; }
 .bar-fill { height: 100%; border-radius: 999px; }
 .song-table { width: 100%; border-collapse: collapse; }
@@ -435,7 +451,7 @@ button, .btn { font: inherit; cursor: pointer; }
   h1 { font-size: 1.7rem; }
   .hero { grid-template-columns: minmax(0, 1fr); }
   .player-layout { grid-template-columns: minmax(0, 1fr); }
-  .lyrics { max-height: none; }
+  .lyrics { --lyrics-h: 50vh; }
   .tense-row { grid-template-columns: auto minmax(0, 1fr); }
   .tense-row .bar, .tense-row > .small { grid-column: 1 / -1; }
   .player-head h1 { order: 3; flex-basis: 100%; font-size: 1.5rem; }
@@ -507,3 +523,46 @@ button, .btn { font: inherit; cursor: pointer; }
   .student-row .name { grid-column: 1 / -1; }
   .student-edit { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- profile & class ranking ---- */
+.profile-head { display: flex; align-items: center; gap: 18px; }
+.profile-back { margin-bottom: 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.profile-head h1 { margin: 0; }
+.profile-head p { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; }
+.avatar.big { width: 72px; height: 72px; font-size: 2rem; flex-shrink: 0; }
+.password-form { position: static; max-width: 420px; margin-top: 20px; }
+
+.ranking { list-style: none; margin: 16px 0 0; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.ranking li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-sm); }
+.ranking li.me { background: var(--primary-soft); }
+.ranking .rank { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--muted); }
+.ranking .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ranking .points { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: var(--reward-dark); white-space: nowrap; }
+
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.shelf-card {
+  display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 12px; border-radius: var(--radius); background: var(--soft);
+  color: var(--text); text-decoration: none; box-shadow: var(--shadow); transition: box-shadow var(--fast);
+}
+.shelf-card:hover { box-shadow: var(--shadow-lg); }
+.shelf-thumb { position: relative; display: block; }
+.shelf-thumb img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; display: block; }
+.stamp {
+  position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
+  border-radius: 999px; background: var(--reward); color: #fff; font-weight: 800; font-size: 0.85rem; box-shadow: var(--shadow-sm);
+}
+.spin-disc { position: absolute; bottom: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--primary); box-shadow: var(--shadow-sm); }
+.shelf-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.shelf-meta .points { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: var(--reward-dark); }
+.shelf-card .mini-bar { background: #fff; }
+.shelf-card .mini-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.card.empty .mascot { justify-content: center; }
+
+
+/* ---- profile settings button ---- */
+.settings-link {
+  margin-left: auto; align-self: flex-start; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--primary-soft); color: var(--primary-dark); box-shadow: var(--shadow-sm);
+  transition: transform var(--normal) var(--ease-bounce), background var(--fast);
+}
+.settings-link:hover { background: var(--lavender-soft); transform: rotate(60deg) scale(1.08); }

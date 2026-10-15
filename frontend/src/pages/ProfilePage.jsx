@@ -1,0 +1,166 @@
+import { ArrowLeft, Crown, Disc3, GraduationCap, Headphones, Medal, Play, School, Settings, Trophy, UserRound, Zap } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { api } from '../api'
+import { CARD_COLORS } from '../fun'
+import { ACHIEVEMENTS, gameStats, levelFor, songShelves, stars } from '../lyrics'
+import Loading from './Loading'
+import Mascot from './Mascot'
+import { ACHIEVEMENT_ICONS } from '../achievementIcons'
+import Stars from './Stars'
+
+const thumb = (s) => `https://i.ytimg.com/vi/${s.youtubeId}/mqdefault.jpg`
+const pop = (i) => ({
+  initial: { opacity: 0, y: 30, scale: 0.85 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  transition: { delay: 0.1 + i * 0.07, type: 'spring', stiffness: 240, damping: 16 },
+})
+
+function FinishedCard({ song, i }) {
+  return (
+    <motion.div {...pop(i)} whileHover={{ y: -6, rotate: i % 2 ? 1.5 : -1.5 }}>
+      <Link to={`/songs/${song.id}`} className={`shelf-card c-${CARD_COLORS[i % CARD_COLORS.length]}`}>
+        <span className="shelf-thumb">
+          <img src={thumb(song)} alt="" loading="lazy" />
+          <motion.span className="stamp" initial={{ scale: 3, rotate: -40, opacity: 0 }} animate={{ scale: 1, rotate: -12, opacity: 1 }} transition={{ delay: 0.4 + i * 0.07, type: 'spring', stiffness: 300, damping: 12 }}>
+            <Trophy size={14} /> Tamat!
+          </motion.span>
+        </span>
+        <b>{song.title}</b>
+        <span className="shelf-meta">
+          <Stars count={stars(song.correctBlanks, song.totalBlanks)} />
+          <span className="points"><Zap size={14} /> {song.points}</span>
+        </span>
+      </Link>
+    </motion.div>
+  )
+}
+
+function PlayingCard({ song, i, isMe }) {
+  const pct = song.totalBlanks ? (song.answeredBlanks / song.totalBlanks) * 100 : 0
+  return (
+    <motion.div {...pop(i)} whileHover={{ y: -6 }}>
+      <Link to={`/songs/${song.id}`} className={`shelf-card c-${CARD_COLORS[(i + 3) % CARD_COLORS.length]}`}>
+        <span className="shelf-thumb">
+          <img src={thumb(song)} alt="" loading="lazy" />
+          <motion.span className="spin-disc" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 3, ease: 'linear' }} aria-hidden>
+            <Disc3 size={22} />
+          </motion.span>
+        </span>
+        <b>{song.title}</b>
+        <span className="mini-bar" role="progressbar" aria-label={`Progres ${song.title}`} aria-valuenow={song.answeredBlanks} aria-valuemin={0} aria-valuemax={song.totalBlanks}>
+          <motion.span initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ delay: 0.3 + i * 0.07, duration: 0.8, ease: 'easeOut' }} />
+        </span>
+        <span className="shelf-meta">
+          <span className="small">{song.answeredBlanks}/{song.totalBlanks} soal dijawab</span>
+          {isMe && <span className="btn tiny primary"><Play size={14} fill="currentColor" /> Lanjut</span>}
+        </span>
+      </Link>
+    </motion.div>
+  )
+}
+
+function EarnedBadges({ songs, tenses, isMe }) {
+  const earned = ACHIEVEMENTS.filter((a) => a.done(gameStats(songs, tenses)))
+  return (
+    <>
+      <div className="section-head">
+        <h2><Medal className="title-icon" /> {isMe ? 'Lencanaku' : 'Lencana'}</h2>
+        <span className="filter-chip active">{earned.length}/{ACHIEVEMENTS.length}</span>
+      </div>
+      {earned.length === 0 ? (
+        <div className="card empty"><Mascot message={isMe ? 'Belum ada lencana. Jawab soal dengan benar untuk dapat lencana pertamamu!' : 'Belum ada lencana.'} /></div>
+      ) : (
+        <div className="achievements">
+          {earned.map((a, i) => {
+            const Icon = ACHIEVEMENT_ICONS[a.id]
+            return (
+              <motion.div key={a.id} className="achievement" {...pop(i)}>
+                <span className="icon" aria-hidden><Icon size={30} /></span>
+                <b>{a.title}</b>
+                <p>{a.desc}</p>
+              </motion.div>
+            )
+          })}
+        </div>
+      )}
+    </>
+  )
+}
+
+function SongShelves({ songs, isMe }) {
+  const { finished, playing } = songShelves(songs)
+  return (
+    <>
+      <div className="section-head">
+        <h2><Trophy className="title-icon" /> Lagu yang Sudah Tamat</h2>
+        <span className="filter-chip active">{finished.length} lagu</span>
+      </div>
+      {finished.length === 0 ? (
+        <div className="card empty"><Mascot message={isMe ? 'Belum ada lagu yang tamat. Nyanyikan satu lagu sampai habis untuk dapat piala!' : 'Belum ada lagu yang tamat.'} /></div>
+      ) : (
+        <div className="shelf">{finished.map((s, i) => <FinishedCard key={s.id} song={s} i={i} />)}</div>
+      )}
+
+      <div className="section-head">
+        <h2><Headphones className="title-icon" /> Sedang Dimainkan</h2>
+        <span className="filter-chip active">{playing.length} lagu</span>
+      </div>
+      {playing.length === 0 ? (
+        <div className="card empty">{isMe ? <><Mascot message={finished.length ? 'Tidak ada lagu yang tertunda. Hebat! Coba lagu baru, yuk!' : 'Belum ada lagu yang dimainkan. Ayo mulai!'} /> <Link to="/">Pilih lagu</Link></> : <Mascot message="Tidak ada lagu yang sedang dimainkan." />}</div>
+      ) : (
+        <div className="shelf">{playing.map((s, i) => <PlayingCard key={s.id} song={s} i={i} isMe={isMe} />)}</div>
+      )}
+    </>
+  )
+}
+
+// Your own profile (/profile), or a classmate's / any student's for teachers (/profile/:id; the server checks who may see it).
+export default function ProfilePage() {
+  const { id = 'me' } = useParams()
+  const navigate = useNavigate()
+  const [loaded, setLoaded] = useState(null) // { id, profile }
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api(`/profiles/${id}`).then((profile) => setLoaded({ id, profile })).catch((e) => setError(e.message))
+  }, [id])
+  const p = loaded?.id === id ? loaded.profile : null // stale while moving to another profile
+
+  if (error) return <p className="error" role="alert">{error} <Link to="/ranking">Kembali</Link></p>
+  if (!p) return <Loading text="Memuat profil..." />
+
+  return (
+    <>
+      {/* opened from the leaderboard or (teachers) the student list: go back there */}
+      {!p.isMe && <button type="button" className="back profile-back" onClick={() => navigate(-1)}><ArrowLeft size={18} /> Kembali</button>}
+      <section className="card profile-head">
+        <span className="avatar big" aria-hidden>{p.fullName[0].toUpperCase()}</span>
+        <div>
+          <h1>{p.fullName}</h1>
+          {p.username && <p className="muted"><UserRound size={16} /> {p.username}</p>}
+          <p className="muted">
+            {p.isTeacher ? <><GraduationCap size={16} /> Guru</> : <><School size={16} /> {p.className ?? 'Belum masuk kelas'}</>}
+          </p>
+        </div>
+        {p.isMe && <Link to="/settings" className="settings-link" title="Pengaturan" aria-label="Pengaturan"><Settings size={26} /></Link>}
+      </section>
+
+      {!p.isTeacher && (
+        <>
+          <div className="stat-tiles">
+            <div className="stat c-peach"><b>{p.points}</b><span><Zap size={16} /> Poin</span></div>
+            <div className="stat c-lavender"><b>{levelFor(p.points).level}</b><span>Level</span></div>
+            <div className="stat c-mint">
+              <b>{p.rank ? <>#{p.rank}<small className="small muted">/{p.classSize}</small></> : '-'}</b>
+              <span><Crown size={16} /> Peringkat kelas</span>
+            </div>
+          </div>
+          <EarnedBadges songs={p.songs} tenses={p.tenses} isMe={p.isMe} />
+          <SongShelves songs={p.songs} isMe={p.isMe} />
+        </>
+      )}
+    </>
+  )
+}

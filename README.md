@@ -29,6 +29,7 @@ Boleh lebih dari satu guru. Seed hanya membuat akun yang belum ada; password gur
   "title": "Jack and Jill",
   "artist": "Mother Goose Club",
   "youtubeId": "GeAHlhAfw2E",
+  "category": "Lagu Anak",
   "lines": [
     { "t": 49300, "text": "Jack and Jill went up the hill",
       "blank": { "word": 3, "at": 50640, "answer": "went", "tense": "SimplePast", "options": ["go", "goes", "went", "gone"] } },
@@ -37,8 +38,9 @@ Boleh lebih dari satu guru. Seed hanya membuat akun yang belum ada; password gur
 }
 ```
 
+   - `category`: kelompok lagu (bebas, misalnya `Lagu Anak`, `Lagu Klasik`, `Pop`). Bisa lebih dari satu, pisahkan dengan koma: `"Pop, Movie"`. Murid bisa memfilter daftar lagu per kategori. Kalau kosong, masuk `Lainnya`.
    - `t`: waktu mulai baris (milidetik).
-   - `at`: waktu kata soal dinyanyikan (milidetik). Soal muncul **1 detik sebelumnya**. Harus di antara `t` baris itu dan `t` baris berikutnya.
+   - `at`: waktu kata soal dinyanyikan (milidetik). Video berhenti **tepat sebelum** kata itu (0,2 detik). Harus di antara `t` baris itu dan `t` baris berikutnya.
      Waktu boleh dikira-kira dulu, lalu dirapikan di Mode Guru.
    - Satu baris hanya boleh punya satu soal. Kalau mau dua soal, pecah barisnya (misal "Jack fell down" / "and broke his crown").
    - `word`: urutan kata yang dikosongkan, mulai dari 0 (tanda baca diabaikan).
@@ -49,6 +51,16 @@ Boleh lebih dari satu guru. Seed hanya membuat akun yang belum ada; password gur
    Waktu langsung tersimpan ke file JSON-nya.
 
 Mengedit file lagu (lirik/jawaban/waktu) aman: progres anak tidak hilang selama baris yang punya kata kosong tidak dihapus.
+
+### Draf lagu (misalnya lagu Taylor Swift)
+
+`backend/Data/drafts/` berisi draf lagu (judul, video YouTube, kategori, tanpa lirik). Satu perintah mengubah semua draf menjadi lagu siap main (perlu `yt-dlp`):
+
+```bash
+node scripts/fill-draft.mjs backend/Data/drafts/*.json
+```
+
+Script mengambil lirik dari teks (captions) video YouTube, memilih kata kerja untuk soal beserta tense dan pilihan jawabannya (`scripts/blanks.mjs`), lalu menulis hasilnya ke `backend/Data/songs/`. Restart backend sesudahnya. Soal yang tidak punya waktu per kata muncul di awal barisnya; rapikan dengan "Atur waktu lirik" kalau perlu. Tes logikanya: `node --test scripts/blanks.test.mjs`.
 
 ## Test
 

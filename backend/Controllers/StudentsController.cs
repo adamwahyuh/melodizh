@@ -70,8 +70,9 @@ public static class StudentsController
         return null;
     }
 
-    static string Describe(IdentityResult r) => r.Errors.First().Code switch
+    internal static string Describe(IdentityResult r) => r.Errors.First().Code switch
     {
+        "PasswordMismatch" => "Password lama salah.",
         "DuplicateUserName" => "Username sudah dipakai, coba yang lain.",
         "InvalidUserName" => "Username hanya boleh huruf, angka, titik, - atau _ (tanpa spasi).",
         "PasswordTooShort" => "Password minimal 4 karakter.",

@@ -17,7 +17,11 @@ public static class ApiRoutes
         api.MapGet("/me/progress", MeController.Progress);
         api.MapGet("/songs", SongsController.List);
         api.MapGet("/songs/{id:int}", SongsController.Get);
+        api.MapPost("/me/password", MeController.ChangePassword);
+        api.MapPost("/songs/{id:int}/complete", SongsController.Complete);
         api.MapPost("/blanks/{id:int}/answer", BlanksController.Answer);
+        api.MapGet("/ranking", RankingController.Class);
+        api.MapGet("/profiles/{id}", ProfilesController.Get);
 
         var teacher = api.MapGroup("").RequireAuthorization(Http.TeacherRole);
         teacher.MapPut("/songs/{id:int}/timings", SongsController.SaveTimings);

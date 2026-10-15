@@ -107,7 +107,7 @@ export default function SyncPage() {
       </div>
       <p className="muted">
         Klik <b>Mulai rekam</b>, lalu tekan <kbd>Spasi</kbd> (atau tombol <b>Tandai</b>) saat: <b>(1)</b> setiap baris mulai dinyanyikan, dan
-        <b> (2)</b> untuk baris yang ada soalnya, tepat saat kata <b>___</b> dinyanyikan. Soal akan muncul 1 detik sebelum kata itu.
+        <b> (2)</b> untuk baris yang ada soalnya, tepat saat kata <b>___</b> dinyanyikan. Video berhenti tepat sebelum kata itu.
         Jangan klik videonya saat merekam supaya Spasi tetap berfungsi.
       </p>
 

@@ -12,12 +12,14 @@ function loadYouTubeApi() {
   return apiPromise
 }
 
-export const YT_STATE = { ENDED: 0, PLAYING: 1, PAUSED: 2 }
+export const YT_STATE = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 }
 
 // Returns [containerRef, player]; player is null until the video is ready.
-export function useYouTube(videoId, onStateChange) {
+// `playerVars` is read once per video (it isn't a dependency, so callers can pass a literal).
+export function useYouTube(videoId, onStateChange, playerVars) {
   const containerRef = useRef(null)
   const onStateRef = useRef(onStateChange)
+  const varsRef = useRef(playerVars)
   const [player, setPlayer] = useState(null)
 
   useEffect(() => {
@@ -35,9 +37,12 @@ export function useYouTube(videoId, onStateChange) {
       if (cancelled) return
       instance = new YT.Player(host, {
         videoId,
-        playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
+        // captions off: they'd show the answer to the blank
+        playerVars: { rel: 0, playsinline: 1, modestbranding: 1, cc_load_policy: 0, iv_load_policy: 3, ...varsRef.current },
         events: {
           onReady: () => !cancelled && setPlayer(instance),
+          // undocumented but widely used: unload captions again whenever YT loads them (e.g. the viewer's "always show captions" setting)
+          onApiChange: () => { instance.unloadModule?.('captions'); instance.unloadModule?.('cc') },
           onStateChange: (e) => onStateRef.current?.(e.data),
         },
       })

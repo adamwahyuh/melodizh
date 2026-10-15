@@ -27,8 +27,18 @@ export function currentLineIndex(lines, ms) {
   return idx
 }
 
-// The question pops up this long before the blank word is sung.
-export const QUESTION_LEAD_MS = 1000
+// The song counts as finished once every blank is answered and the last lyric line is over, even though the video
+// may still be playing an outro. The last line has no end time, so guess it from its length.
+// shortcut: assumes ~500ms per word (at least 2s); fine for kids' songs, a slow last line may finish a bit early.
+export function songDone(lines, ms, answered) {
+  const last = lines.at(-1)
+  if (!last) return false
+  const lastEnd = last.startTimeMs + Math.max(2000, last.text.split(' ').length * 500)
+  return ms >= lastEnd && lines.every((l) => !l.blank || answered[l.blank.id])
+}
+
+// The question pops up just before the blank word is sung ~1-2 sung words early, so it pauses before the word starts (also covers polling + the time YT takes to pause).
+export const QUESTION_LEAD_MS = 600
 
 // Earliest blank whose question time has been reached but not answered yet (so skipping ahead can't dodge questions).
 export function blankToAsk(lines, ms, answered) {
@@ -53,11 +63,12 @@ export function shuffle(items) {
 export const formatMs = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${Math.floor((ms % 1000) / 100)}`
 
 // ---- gamification: everything is derived from what /api/songs and /api/me/progress already return ----
-export const XP_PER_CORRECT = 10
-export const XP_PER_LEVEL = 100
+// Points are decided by the server (BlanksController.Answer); these constants only drive the UI.
+export const POINTS_PER_CORRECT = 20
+export const POINTS_PER_LEVEL = 200
 
-export function levelFor(xp) {
-  return { level: Math.floor(xp / XP_PER_LEVEL) + 1, xpInLevel: xp % XP_PER_LEVEL }
+export function levelFor(points) {
+  return { level: Math.floor(points / POINTS_PER_LEVEL) + 1, pointsInLevel: points % POINTS_PER_LEVEL }
 }
 
 // songs: /api/songs rows; tenses: /api/me/progress rows (attempt counts, repeats included)
@@ -67,7 +78,7 @@ export function gameStats(songs, tenses = []) {
   return {
     solved,
     total,
-    xp: solved * XP_PER_CORRECT,
+    points: songs.reduce((n, s) => n + s.points, 0),
     songsDone: songs.filter((s) => s.totalBlanks > 0 && s.correctBlanks >= s.totalBlanks).length,
     songsStarted: songs.filter((s) => s.correctBlanks > 0).length,
     songCount: songs.length,
@@ -89,4 +100,12 @@ export const ACHIEVEMENTS = [
 export function nextSong(songs) {
   const open = songs.filter((s) => s.correctBlanks < s.totalBlanks)
   return open.find((s) => s.correctBlanks > 0) ?? open[0] ?? null
+}
+
+// Profile shelves: songs played to the end, and songs started (any answer, right or wrong) but not finished yet.
+export function songShelves(songs) {
+  return {
+    finished: songs.filter((s) => s.completed),
+    playing: songs.filter((s) => !s.completed && s.answeredBlanks > 0),
+  }
 }

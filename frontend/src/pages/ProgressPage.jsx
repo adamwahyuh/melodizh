@@ -1,4 +1,4 @@
-import { Award, BookOpen, Brain, CheckCircle2, Compass, Crown, Headphones, Lock, Medal, Mic, Music, Rocket, Sprout, Target, Trophy } from 'lucide-react'
+import { Award, BookOpen, CheckCircle2, Headphones, Lock, Medal, Mic, Music, Trophy } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -8,8 +8,8 @@ import LevelCard from './LevelCard'
 import Loading from './Loading'
 import Mascot from './Mascot'
 import Stars from './Stars'
+import { ACHIEVEMENT_ICONS } from '../achievementIcons'
 
-const ICONS = { first: Sprout, ten: Target, star: Mic, tense: Brain, explorer: Compass, half: Rocket, all: Crown }
 const badge = (pct) => (pct >= 80 ? ['gold', Trophy] : pct >= 50 ? ['silver', Medal] : ['bronze', Award])
 
 export default function ProgressPage() {
@@ -35,7 +35,7 @@ export default function ProgressPage() {
           <h1>Progres Belajarku <Trophy className="title-icon" /></h1>
           <Mascot message={stats.solved === stats.total && stats.total > 0 ? 'WOW! Semua soal sudah benar! Kamu juara!' : stats.solved > 0 ? 'Lihat, kamu makin pintar! Ayo kumpulkan semua lencana.' : 'Belum ada latihan. Yuk mulai bernyanyi!'} />
         </div>
-        <LevelCard xp={stats.xp} />
+        <LevelCard points={stats.points} />
       </section>
 
       <div className="stat-tiles">
@@ -48,7 +48,7 @@ export default function ProgressPage() {
       <div className="achievements">
         {ACHIEVEMENTS.map((a, i) => {
           const done = a.done(stats)
-          const Icon = done ? ICONS[a.id] : Lock
+          const Icon = done ? ACHIEVEMENT_ICONS[a.id] : Lock
           return (
             <motion.div
               key={a.id}

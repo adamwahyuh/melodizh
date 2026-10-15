@@ -26,6 +26,7 @@ public class Song
     public string Title { get; set; } = "";
     public string Artist { get; set; } = "";
     public string YoutubeId { get; set; } = "";
+    public string Category { get; set; } = ""; // comma-separated, e.g. "Pop,Movie" (tidied by SongImporter); students filter the song list by it
     public List<LyricLine> Lines { get; set; } = [];
 }
 
@@ -61,5 +62,16 @@ public class Attempt
     public Blank Blank { get; set; } = null!;
     public string GivenAnswer { get; set; } = "";
     public bool IsCorrect { get; set; }
+    public int Points { get; set; } // see BlanksController.Answer for when an answer earns points
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+// Recorded when a kid plays a song to the end; after that the song's answers earn no more points.
+public class SongCompletion
+{
+    public string UserId { get; set; } = "";
+    public AppUser User { get; set; } = null!;
+    public int SongId { get; set; }
+    public Song Song { get; set; } = null!;
+    public DateTime CompletedAt { get; set; } = DateTime.UtcNow;
 }

@@ -1,7 +1,7 @@
 import { Check, Pencil, Plus, Trash2, UserPlus, Users, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router'
+import { Link, useOutletContext } from 'react-router'
 import { api } from '../api'
 import Loading from './Loading'
 
@@ -249,7 +249,7 @@ function StudentRow({ student, classes, className, onChanged }) {
         </form>
       ) : (
         <>
-          <span className="name"><span className="avatar small-avatar" aria-hidden>{student.fullName[0]?.toUpperCase()}</span>{student.fullName}</span>
+          <span className="name"><span className="avatar small-avatar" aria-hidden>{student.fullName[0]?.toUpperCase()}</span><Link to={`/profile/${student.id}`}>{student.fullName}</Link></span>
           <code>{student.username}</code>
           <span>{className ? <span className="class-tag">{className}</span> : <span className="muted small">Tanpa kelas</span>}</span>
           <span><b>{student.solved}</b> <span className="muted small">soal</span></span>

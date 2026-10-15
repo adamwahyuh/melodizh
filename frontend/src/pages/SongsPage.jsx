@@ -16,6 +16,7 @@ export default function SongsPage() {
   const me = useOutletContext()
   const [songs, setSongs] = useState(null)
   const [error, setError] = useState('')
+  const [category, setCategory] = useState('') // '' = semua kategori
 
   useEffect(() => {
     api('/songs').then(setSongs).catch((e) => setError(e.message))
@@ -26,6 +27,9 @@ export default function SongsPage() {
 
   const stats = gameStats(songs)
   const next = nextSong(songs)
+  const inCategory = (s, c) => s.category.split(',').includes(c) // a song can have several, comma-separated
+  const categories = [...new Set(songs.flatMap((s) => s.category.split(',')))].sort()
+  const shown = category ? songs.filter((s) => inCategory(s, category)) : songs
 
   return (
     <>
@@ -49,18 +53,27 @@ export default function SongsPage() {
             </Link>
           )}
         </div>
-        <LevelCard xp={stats.xp} />
+        <LevelCard points={stats.points} />
       </section>
 
       <div className="section-head">
         <h2><Music className="title-icon" /> Semua Lagu</h2>
         <span className="small muted">{stats.songsDone} dari {songs.length} lagu tamat</span>
       </div>
+      {categories.length > 1 && (
+        <div className="class-bar" role="tablist" aria-label="Filter kategori lagu">
+          {['', ...categories].map((c) => (
+            <button key={c} type="button" role="tab" aria-selected={c === category} className={`filter-chip ${c === category ? 'active' : ''}`} onClick={() => setCategory(c)}>
+              {c || 'Semua'} <b>{c ? songs.filter((s) => inCategory(s, c)).length : songs.length}</b>
+            </button>
+          ))}
+        </div>
+      )}
       {songs.length === 0 ? (
         <div className="card empty"><Music4 className="empty-icon" />Belum ada lagu. Minta gurumu menambahkan lagu ya!</div>
       ) : (
         <div className="song-grid">
-          {songs.map((s, i) => {
+          {shown.map((s, i) => {
             const done = s.totalBlanks > 0 && s.correctBlanks >= s.totalBlanks
             return (
               <motion.div

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ACHIEVEMENTS, blankToAsk, currentLineIndex, formatMs, gameStats, levelFor, nextSong, shuffle, splitLine, stars } from './lyrics.js'
+import { ACHIEVEMENTS, blankToAsk, currentLineIndex, formatMs, gameStats, levelFor, nextSong, shuffle, songDone, songShelves, splitLine, stars } from './lyrics.js'
 
 test('splitLine keeps punctuation outside the blank', () => {
   assert.deepEqual(splitLine('Pussycat, pussycat, where have you been?', 5), { before: 'Pussycat, pussycat, where have you ', word: 'been', after: '?' })
@@ -22,11 +22,11 @@ test('currentLineIndex', () => {
   assert.equal(currentLineIndex(lines, 99999), 2)
 })
 
-test('blankToAsk asks 1s before the blank word, earliest unanswered first', () => {
-  assert.equal(blankToAsk(lines, 2999, {}), null)
-  assert.equal(blankToAsk(lines, 3000, {}).blank.id, 7) // word at 4000 -> ask at 3000
-  assert.equal(blankToAsk(lines, 5400, { 7: {} }), null) // word at 6500 -> ask at 5500
-  assert.equal(blankToAsk(lines, 5500, { 7: {} }).blank.id, 8)
+test('blankToAsk asks just before the blank word, earliest unanswered first', () => {
+  assert.equal(blankToAsk(lines, 3399, {}), null)
+  assert.equal(blankToAsk(lines, 3400, {}).blank.id, 7) // word at 4000 -> ask at 3400
+  assert.equal(blankToAsk(lines, 5899, { 7: {} }), null) // word at 6500 -> ask at 5900
+  assert.equal(blankToAsk(lines, 5900, { 7: {} }).blank.id, 8)
   assert.equal(blankToAsk(lines, 9000, {}).blank.id, 7) // skipped ahead: still asks the first one
   assert.equal(blankToAsk(lines, 9000, { 7: {} }).blank.id, 8)
   assert.equal(blankToAsk(lines, 9000, { 7: {}, 8: {} }), null)
@@ -49,22 +49,45 @@ test('formatMs', () => {
   assert.equal(formatMs(65432), '1:05.4')
 })
 
-test('levelFor: 100 XP per level', () => {
-  assert.deepEqual(levelFor(0), { level: 1, xpInLevel: 0 })
-  assert.deepEqual(levelFor(250), { level: 3, xpInLevel: 50 })
+test('levelFor: 200 points per level', () => {
+  assert.deepEqual(levelFor(0), { level: 1, pointsInLevel: 0 })
+  assert.deepEqual(levelFor(500), { level: 3, pointsInLevel: 100 })
 })
 
 test('gameStats + achievements + nextSong come from song/tense progress', () => {
   const songs = [
-    { id: 1, totalBlanks: 4, correctBlanks: 4 },
-    { id: 2, totalBlanks: 8, correctBlanks: 2 },
-    { id: 3, totalBlanks: 6, correctBlanks: 0 },
+    { id: 1, totalBlanks: 4, correctBlanks: 4, points: 80 },
+    { id: 2, totalBlanks: 8, correctBlanks: 2, points: 20 }, // one answer came after the song was finished: no points
+    { id: 3, totalBlanks: 6, correctBlanks: 0, points: 0 },
   ]
   const s = gameStats(songs, [{ tense: 'SimplePast', total: 5, correct: 4 }, { tense: 'SimplePresent', total: 2, correct: 2 }])
-  assert.deepEqual(s, { solved: 6, total: 18, xp: 60, songsDone: 1, songsStarted: 2, songCount: 3, tensesMastered: 1 })
+  assert.deepEqual(s, { solved: 6, total: 18, points: 100, songsDone: 1, songsStarted: 2, songCount: 3, tensesMastered: 1 })
   assert.deepEqual(ACHIEVEMENTS.filter((a) => a.done(s)).map((a) => a.id), ['first', 'star', 'tense'])
   assert.equal(nextSong(songs).id, 2) // started but unfinished beats untouched
   assert.equal(nextSong([songs[0], songs[2]]).id, 3)
   assert.equal(nextSong([songs[0]]), null)
   assert.equal(ACHIEVEMENTS.filter((a) => a.done(gameStats([]))).length, 0)
+})
+
+test('songShelves: finished vs still playing', () => {
+  const songs = [
+    { id: 1, completed: true, answeredBlanks: 4 },
+    { id: 2, completed: false, answeredBlanks: 1 }, // only wrong answers so far still counts as playing
+    { id: 3, completed: false, answeredBlanks: 0 },
+  ]
+  const { finished, playing } = songShelves(songs)
+  assert.deepEqual(finished.map((s) => s.id), [1])
+  assert.deepEqual(playing.map((s) => s.id), [2])
+})
+
+test('songDone needs every blank answered and the last line sung', () => {
+  const song = [
+    { startTimeMs: 1000, text: 'Twinkle twinkle little star', blank: { id: 1 } },
+    { startTimeMs: 5000, text: 'How I ___ what you are', blank: null }, // 6 words -> over at 8000
+  ]
+  assert.equal(songDone(song, 7999, { 1: {} }), false) // last line still being sung
+  assert.equal(songDone(song, 8000, { 1: {} }), true) // outro may still play: done anyway
+  assert.equal(songDone(song, 99999, {}), false) // skipped a question
+  assert.equal(songDone([{ startTimeMs: 0, text: 'Hi', blank: null }], 1999, {}), false) // short line: at least 2s
+  assert.equal(songDone([], 99999, {}), false)
 })

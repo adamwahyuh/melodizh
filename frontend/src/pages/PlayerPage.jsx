@@ -1,10 +1,10 @@
-import { ArrowLeft, CheckCircle2, Flame, HelpCircle, Lightbulb, Medal, Mic, Music, Play, RotateCcw } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Flame, HelpCircle, Home, Lightbulb, Medal, Mic, Pause, Play, RotateCcw, Zap } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api'
 import { OPTION_STYLES, burst, celebrate, cheer, comfort } from '../fun'
-import { TENSES, blankToAsk, currentLineIndex, shuffle, splitLine, stars } from '../lyrics'
+import { TENSES, blankToAsk, currentLineIndex, formatMs, shuffle, songDone, splitLine, stars } from '../lyrics'
 import { playCorrect, playWrong } from '../sounds'
 import { YT_STATE, useYouTube } from '../useYouTube'
 import Loading from './Loading'
@@ -23,15 +23,38 @@ function LyricText({ line, result, asking }) {
   return <>{before}{slot}{after}</>
 }
 
+const clock = (ms) => formatMs(ms).split('.')[0]
+
+// Our own controls: YouTube's are hidden so kids can't turn captions on (they'd show the answer).
+function Timeline({ player, timeMs, playing, locked, onSeek }) {
+  const duration = player.getDuration() * 1000
+  return (
+    <div className="timeline">
+      <button className="btn tiny" onClick={() => (playing ? player.pauseVideo() : player.playVideo())} disabled={locked} aria-label={playing ? 'Jeda' : 'Putar'}>
+        {playing ? <Pause size={18} /> : <Play size={18} />}
+      </button>
+      <input
+        type="range" min={0} max={duration} step={100} value={Math.min(timeMs, duration)} disabled={locked} aria-label="Posisi lagu"
+        onChange={(e) => onSeek(Number(e.target.value))}
+      />
+      <span className="small muted">{clock(timeMs)} / {clock(duration)}</span>
+    </div>
+  )
+}
+
+// no YouTube controls, keyboard shortcuts (C toggles captions) or fullscreen; see Timeline
+const PLAYER_VARS = { controls: 0, disablekb: 1, fs: 0 }
+
 export default function PlayerPage() {
   const { id } = useParams()
   const [song, setSong] = useState(null)
   const [error, setError] = useState('')
   const [timeMs, setTimeMs] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const [covered, setCovered] = useState(true)
   const [answered, setAnswered] = useState({}) // blankId -> { given, isCorrect, correctAnswer }
   const [feedback, setFeedback] = useState(null)
-  const [finished, setFinished] = useState(false)
+  const [ended, setEnded] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [streak, setStreak] = useState(0)
   const activeLineRef = useRef(null)
@@ -47,29 +70,49 @@ export default function PlayerPage() {
 
   const [videoRef, player] = useYouTube(song?.youtubeId, (state) => {
     setPlaying(state === YT_STATE.PLAYING)
-    if (state === YT_STATE.ENDED) {
-      setFinished(true)
-      celebrate()
-    }
-  })
+    // thumbnail only before the start and after the end (YouTube's title and recommendations screens); a pause shows the frame
+    setCovered(![YT_STATE.PLAYING, YT_STATE.PAUSED, YT_STATE.BUFFERING].includes(state))
+    setEnded(state === YT_STATE.ENDED)
+  }, PLAYER_VARS)
 
-  // The YouTube iframe has no timeupdate event, so poll.
+
+  // The YouTube iframe has no timeupdate event, so poll (often, so the pause before a blank lands on time).
   useEffect(() => {
     if (!player) return
-    const timer = setInterval(() => setTimeMs(player.getCurrentTime() * 1000), 100)
+    const timer = setInterval(() => setTimeMs(player.getCurrentTime() * 1000), 50)
     return () => clearInterval(timer)
   }, [player])
 
-  const asking = song && !feedback ? blankToAsk(song.lines, timeMs, answered) : null
+  const asking = song ? blankToAsk(song.lines, timeMs, answered) : null
   const current = song ? currentLineIndex(song.lines, timeMs) : -1
 
-  // Hold the video while a question or its feedback is on screen (also if the kid presses play on the video).
+  // All questions answered and no lyrics left: show the summary now, the outro may keep playing.
+  // The video ending is the fallback (e.g. questions skipped by seeking to the end).
+  const finished = ended || (!!song && songDone(song.lines, timeMs, answered))
   useEffect(() => {
-    if ((asking || feedback) && playing) player?.pauseVideo()
-  }, [asking, feedback, playing, player, timeMs])
+    if (!finished) return
+    celebrate()
+    // from now on this song gives no points (the server ignores repeats); a 400 means some blanks were never answered
+    api(`/songs/${id}/complete`, { method: 'POST' }).then(() => setSong((s) => ({ ...s, completed: true }))).catch(() => {})
+  }, [finished, id])
+
+  // Hold the video while a question is on screen (also if the kid presses play on the video).
+  useEffect(() => {
+    if (asking && playing) player?.pauseVideo()
+  }, [asking, playing, player, timeMs])
+
+  // The video plays on right after an answer; the feedback stays a moment (longer when wrong, to read the right answer).
+  useEffect(() => {
+    if (!feedback) return
+    const timer = setTimeout(() => setFeedback(null), feedback.isCorrect ? 3000 : 5000)
+    return () => clearTimeout(timer)
+  }, [feedback])
 
   useEffect(() => {
-    activeLineRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    // keep the sung line in the middle of the lyric box (scrolls only the box, never the page)
+    const line = activeLineRef.current
+    const box = line?.parentElement
+    box?.scrollTo({ top: line.offsetTop - box.clientHeight / 2 + line.offsetHeight / 2, behavior: 'smooth' })
   }, [current])
 
   async function choose(option) {
@@ -88,6 +131,7 @@ export default function PlayerPage() {
       const entry = { ...result, given: option, message: result.isCorrect ? cheer() : comfort() }
       setAnswered((a) => ({ ...a, [asking.blank.id]: entry }))
       setFeedback({ line: asking, ...entry })
+      player?.playVideo()
     } catch (e) {
       setError(e.message)
     } finally {
@@ -95,15 +139,15 @@ export default function PlayerPage() {
     }
   }
 
-  function next() {
-    setFeedback(null)
-    player?.playVideo()
+  function seek(ms) {
+    setTimeMs(ms)
+    player.seekTo(ms / 1000, true)
   }
 
   function restart() {
     setAnswered({})
     setFeedback(null)
-    setFinished(false)
+    setEnded(false)
     setStreak(0)
     setTimeMs(0)
     player?.seekTo(0, true)
@@ -116,6 +160,7 @@ export default function PlayerPage() {
   const blanks = song.lines.filter((l) => l.blank)
   const correctCount = Object.values(answered).filter((a) => a.isCorrect).length
   const answeredCount = Object.keys(answered).length
+  const pointsEarned = Object.values(answered).reduce((n, a) => n + a.points, 0)
 
   return (
     <div className="player-page">
@@ -137,13 +182,22 @@ export default function PlayerPage() {
         </div>
         <span className="small muted">{answeredCount}/{blanks.length} soal</span>
       </div>
+      {song.completed && <p className="small muted no-points">Lagu ini sudah tamat. Kamu tetap boleh berlatih, tapi tidak dapat poin lagi.</p>}
 
       <div className="player-layout">
         <div className="player-main">
-          <div className="video-wrap" ref={videoRef} />
+          <div className="video-wrap clean" ref={videoRef}>
+            {/* blocks clicks into the iframe (YouTube's menus and links); a tap still plays or pauses.
+                Before the start and after the end it shows the thumbnail, hiding YouTube's start and end screens (title, share, recommendations). */}
+            <div
+              className={`video-shield${covered ? ' covered' : ''}`}
+              style={covered ? { backgroundImage: `url(https://i.ytimg.com/vi/${song.youtubeId}/hqdefault.jpg)` } : undefined}
+              onClick={() => !asking && (playing ? player?.pauseVideo() : player?.playVideo())} aria-hidden />
+          </div>
+          {player && <Timeline player={player} timeMs={timeMs} playing={playing} locked={!!asking} onSeek={seek} />}
 
           {!player && <p className="muted">Menyiapkan video...</p>}
-          {player && !playing && !asking && !feedback && !finished && (
+          {player && !playing && !asking && !finished && (
             <motion.button
               className="btn primary big start-btn"
               onClick={() => player.playVideo()}
@@ -196,7 +250,7 @@ export default function PlayerPage() {
               </motion.section>
             )}
 
-            {feedback && (
+            {feedback && !asking && !finished && (
               <motion.section
                 key={`f-${feedback.line.id}`}
                 className={`panel feedback ${feedback.isCorrect ? 'good' : 'bad'}`}
@@ -207,6 +261,11 @@ export default function PlayerPage() {
                 transition={{ duration: 0.45 }}
               >
                 <Mascot mood={feedback.isCorrect ? 'happy' : 'sad'} message={feedback.message} />
+                {feedback.isCorrect && (
+                  feedback.points > 0
+                    ? <motion.p className="points-pop" initial={{ scale: 0 }} animate={{ scale: [1.4, 1] }}><Zap size={20} /> +{feedback.points} poin</motion.p>
+                    : <p className="small muted">{song.completed ? 'Lagu ini sudah tamat, jadi tidak ada poin lagi.' : 'Soal ini sudah pernah memberi poin.'}</p>
+                )}
                 <p className="q-line"><LyricText line={feedback.line} result={feedback} /></p>
                 {!feedback.isCorrect && (
                   <>
@@ -214,9 +273,6 @@ export default function PlayerPage() {
                     <p className="hint"><Lightbulb size={16} /> {TENSES[feedback.tense]?.label}: {TENSES[feedback.tense]?.hint}</p>
                   </>
                 )}
-                <motion.button className="btn primary big" onClick={next} autoFocus whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }}>
-                  Lanjut nyanyi <Play size={20} />
-                </motion.button>
               </motion.section>
             )}
 
@@ -228,13 +284,14 @@ export default function PlayerPage() {
                 animate={{ opacity: 1, scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 12 }}
               >
-                <p className="summary-title">Lagu selesai! <Mic className="title-icon" /></p>
+                <p className="summary-title">Kamu sudah menyelesaikan lagu ini! <Mic className="title-icon" /></p>
                 <Stars count={stars(correctCount, blanks.length)} size="big" animate />
-                <p className="summary-score">Benar <b>{correctCount}</b> dari <b>{blanks.length}</b> soal</p>
+                <p className="summary-score">Benar <b>{correctCount}</b> dari <b>{blanks.length}</b> soal · <Zap size={18} /> <b>+{pointsEarned}</b> poin</p>
                 <p>{correctCount === blanks.length ? 'Sempurna! Kamu juara!' : correctCount > 0 ? 'Bagus! Main lagi supaya dapat 3 bintang.' : 'Ayo coba lagi, kamu pasti bisa!'}</p>
+                {playing && <p className="small muted">Musiknya masih jalan. Boleh tetap di sini sampai lagunya habis.</p>}
                 <div className="row">
                   <motion.button className="btn primary big" onClick={restart} whileTap={{ scale: 0.92 }}><RotateCcw size={20} /> Main lagi</motion.button>
-                  <Link className="btn big" to="/"><Music size={20} /> Lagu lain</Link>
+                  <Link className="btn big" to="/"><Home size={20} /> Menu utama</Link>
                   <Link className="btn big" to="/progress"><Medal size={20} /> Lencanaku</Link>
                 </div>
               </motion.section>
