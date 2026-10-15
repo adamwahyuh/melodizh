@@ -123,7 +123,7 @@ export default function PlayerPage() {
       if (result.isCorrect) {
         playCorrect()
         burst()
-        setStreak((n) => n + 1)
+        setStreak(result.streak) // the server's count, the same one the points are based on
       } else {
         playWrong()
         setStreak(0)

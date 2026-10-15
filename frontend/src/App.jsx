@@ -3,13 +3,14 @@ import { Crown, GraduationCap, LogOut, Mic, Music, Trophy, Users } from 'lucide-
 import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
 import { api, getToken, logout } from './api'
 import FloatingNotes from './pages/FloatingNotes'
+import Avatar from './pages/Avatar'
 import Loading from './pages/Loading'
 import LoginPage from './pages/LoginPage'
 import PlayerPage from './pages/PlayerPage'
 import ProfilePage from './pages/ProfilePage'
 import ProgressPage from './pages/ProgressPage'
 import RankingPage from './pages/RankingPage'
-import SettingsPage from './pages/SettingsPage'
+import SettingsPage, { ProfileForm } from './pages/SettingsPage'
 import SongsPage from './pages/SongsPage'
 import StudentsPage from './pages/StudentsPage'
 import SyncPage from './pages/SyncPage'
@@ -24,6 +25,7 @@ function Layout() {
   }, [])
 
   if (!getToken()) return <Navigate to="/login" replace />
+  const ctx = { ...me, reloadMe: () => api('/me').then(setMe) }
 
   return (
     <>
@@ -39,7 +41,7 @@ function Layout() {
         <div className="user">
           {me && (
             <NavLink to="/profile" end className="avatar-chip" title="Profil saya">
-              <span className="avatar">{me.fullName[0].toUpperCase()}</span>
+              <Avatar user={me} />
               <span>{me.fullName}{me.className && <small className="muted"> · {me.className}</small>}</span>
               {me.isTeacher && <GraduationCap size={18} aria-label="Guru" />}
             </NavLink>
@@ -48,7 +50,11 @@ function Layout() {
         </div>
       </header>
       <main>
-        {error ? <p className="error" role="alert">{error}</p> : me ? <Outlet context={me} /> : <Loading />}
+        {error ? <p className="error" role="alert">{error}</p>
+          : !me ? <Loading />
+          // first login: students pick a photo and a mood before any page opens
+          : !me.isTeacher && !me.profileSetUp ? <ProfileForm me={ctx} setup />
+          : <Outlet context={ctx} />}
       </main>
     </>
   )

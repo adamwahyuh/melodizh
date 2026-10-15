@@ -4,6 +4,7 @@ using Melodizh.Api.Routes;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,5 +29,12 @@ builder.Services.AddAuthorizationBuilder()
 var app = builder.Build();
 await app.InitDatabase();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
+// avatar images are public (an <img> can't send the bearer token); /api so the Vite proxy forwards them
+Directory.CreateDirectory(MeController.AvatarDir(app.Environment));
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(MeController.AvatarDir(app.Environment)),
+    RequestPath = "/api/avatars",
+});
 app.MapApiRoutes();
 app.Run();

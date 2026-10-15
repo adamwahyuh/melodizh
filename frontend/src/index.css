@@ -529,8 +529,10 @@ button, .btn { font: inherit; cursor: pointer; }
 .profile-back { margin-bottom: 14px; font: inherit; font-weight: 700; cursor: pointer; }
 .profile-head h1 { margin: 0; }
 .profile-head p { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; }
-.avatar.big { width: 72px; height: 72px; font-size: 2rem; flex-shrink: 0; }
-.password-form { position: static; max-width: 420px; margin-top: 20px; }
+.password-form { position: static; max-width: 420px; margin: 12px 0 4px; }
+.password-toggle { margin-top: 20px; }
+.password-toggle .flip { transform: rotate(180deg); }
+.password-toggle svg:last-child { transition: transform var(--normal); }
 
 .ranking { list-style: none; margin: 16px 0 0; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
 .ranking li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-sm); }
@@ -566,3 +568,88 @@ button, .btn { font: inherit; cursor: pointer; }
   transition: transform var(--normal) var(--ease-bounce), background var(--fast);
 }
 .settings-link:hover { background: var(--lavender-soft); transform: rotate(60deg) scale(1.08); }
+
+/* ---- profile photo, mood, profile editor ---- */
+img.avatar { object-fit: cover; background: #fff; border: 2px solid #fff; box-shadow: var(--shadow-sm); }
+.avatar.big { width: 104px; height: 104px; font-size: 2.6rem; flex-shrink: 0; }
+.ranking .avatar { width: 48px; height: 48px; font-size: 1.2rem; }
+.avatar.huge { width: 160px; height: 160px; font-size: 4rem; border: 6px solid #fff; box-shadow: var(--shadow-lg); }
+
+/* clickable photo -> PhotoDialog */
+.avatar-zoom { padding: 0; border: 0; background: none; border-radius: 50%; flex-shrink: 0; cursor: zoom-in; transition: transform var(--normal) var(--ease-bounce); }
+.avatar-zoom:hover { transform: scale(1.12) rotate(-4deg); }
+.avatar-zoom:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.avatar-zoom .avatar { display: block; }
+.photo-dialog { border: 0; padding: 0; background: none; overflow: visible; max-width: calc(100vw - 32px); }
+.photo-dialog::backdrop { background: rgb(31 37 68 / 0.55); backdrop-filter: blur(6px); }
+.photo-dialog figure {
+  position: relative; margin: 0; padding: 18px 18px 20px; border-radius: 32px; text-align: center;
+  background: linear-gradient(160deg, var(--yellow-soft), var(--pink-soft) 50%, var(--lavender-soft)); box-shadow: var(--shadow-lg);
+}
+.photo-dialog img { display: block; width: min(420px, calc(100vw - 68px)); aspect-ratio: 1; object-fit: cover; border-radius: 24px; border: 6px solid #fff; background: #fff; }
+.photo-dialog figcaption { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 12px; font-size: 1.4rem; }
+.photo-close {
+  position: absolute; top: -14px; right: -14px; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #fff;
+  display: grid; place-items: center; background: var(--danger); color: #fff; box-shadow: var(--shadow); transition: transform var(--normal) var(--ease-bounce);
+}
+.photo-close:hover { transform: rotate(90deg) scale(1.08); }
+
+/* one color pair per mood (moods.js) */
+.mood-happy { --mood: var(--reward-dark); --mood-soft: var(--yellow-soft); }
+.mood-sad { --mood: var(--sky-dark); --mood-soft: var(--sky-soft); }
+.mood-excited { --mood: #e2621b; --mood-soft: var(--peach-soft); }
+.mood-angry { --mood: var(--danger-dark); --mood-soft: var(--danger-soft); }
+.mood-bored { --mood: var(--muted); --mood-soft: #eef0f5; }
+.mood-love { --mood: #e0457b; --mood-soft: var(--pink-soft); }
+.mood-badge {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 14px; border-radius: 999px;
+  background: var(--mood-soft, var(--primary-soft)); color: var(--mood, var(--primary-dark)); font-weight: 700; font-size: 0.95rem;
+}
+
+.profile-editor { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; padding: 24px; margin-top: 8px; }
+.id-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 16px 24px;
+  border-radius: var(--radius); background: linear-gradient(180deg, var(--lavender-soft), var(--pink-soft)); text-align: center; align-self: start;
+  overflow: hidden; position: sticky; top: 84px;
+}
+.id-banner {
+  align-self: stretch; height: 110px; margin: 0 -16px -80px; display: flex; justify-content: space-around; align-items: center; color: #fff;
+  background: linear-gradient(120deg, var(--primary), #e0457b 60%, var(--reward));
+}
+.id-photo { display: block; border-radius: 50%; }
+.id-name { font-size: 1.5rem; margin-top: 10px; overflow-wrap: anywhere; }
+.editor-fields { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.editor-fields h2 { margin: 0; }
+.name-field { display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
+.name-field input {
+  font: inherit; font-size: 1.2rem; min-height: 52px; padding: 8px 18px; border-radius: var(--radius-sm); border: 2px solid var(--border); background: var(--bg);
+}
+.name-field input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px var(--primary-soft); }
+.picker { border: 0; padding: 0; margin: 0; display: grid; gap: 12px; }
+.picker:has(.avatar-option) { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.picker:has(.mood-option) { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.picker legend { font-weight: 700; font-size: 1.1rem; margin-bottom: 10px; padding: 0; }
+.avatar-option, .mood-option {
+  font: inherit; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 12px 8px; border-radius: var(--radius-sm); border: 3px solid transparent; background: var(--bg); color: var(--text);
+  font-weight: 600; text-transform: capitalize; box-shadow: var(--shadow-sm);
+}
+.avatar-option img, .avatar-none { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; background: #fff; }
+.avatar-none { display: grid; place-items: center; color: var(--muted); border: 2px dashed var(--border); }
+.avatar-option.active { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 4px var(--primary-soft); }
+.picked {
+  position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--primary); color: #fff; box-shadow: var(--shadow-sm);
+}
+.mood-option { text-transform: none; min-height: 96px; background: var(--mood-soft, var(--bg)); color: var(--mood, var(--muted)); }
+.mood-option.active { border-color: var(--mood, var(--primary)); box-shadow: 0 0 0 4px var(--mood-soft, var(--primary-soft)); font-weight: 800; }
+.editor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.editor-actions p { margin: 0; }
+
+@media (max-width: 760px) {
+  .profile-editor { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .id-card { position: relative; top: 0; }
+  .avatar.huge { width: 128px; height: 128px; }
+  .picker:has(.avatar-option) { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+  .avatar-option img, .avatar-none { width: 60px; height: 60px; }
+}

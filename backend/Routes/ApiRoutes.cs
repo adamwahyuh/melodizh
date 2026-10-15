@@ -18,6 +18,8 @@ public static class ApiRoutes
         api.MapGet("/songs", SongsController.List);
         api.MapGet("/songs/{id:int}", SongsController.Get);
         api.MapPost("/me/password", MeController.ChangePassword);
+        api.MapPut("/me/profile", MeController.UpdateProfile);
+        api.MapGet("/avatars", MeController.Avatars);
         api.MapPost("/songs/{id:int}/complete", SongsController.Complete);
         api.MapPost("/blanks/{id:int}/answer", BlanksController.Answer);
         api.MapGet("/ranking", RankingController.Class);

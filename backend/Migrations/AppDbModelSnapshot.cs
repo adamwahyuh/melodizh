@@ -25,6 +25,9 @@ namespace Melodizh.Api.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Avatar")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("ClassroomId")
                         .HasColumnType("INTEGER");
 
@@ -49,6 +52,9 @@ namespace Melodizh.Api.Migrations
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Mood")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
@@ -64,6 +70,9 @@ namespace Melodizh.Api.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("PhoneNumberConfirmed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ProfileSetUp")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("SecurityStamp")

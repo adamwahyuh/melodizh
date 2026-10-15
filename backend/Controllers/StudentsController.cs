@@ -15,11 +15,11 @@ public static class StudentsController
     {
         var teacherIds = db.UserRoles.Where(r => db.Roles.Any(x => x.Id == r.RoleId && x.Name == TeacherRole)).Select(r => r.UserId);
         var students = await db.Users.Where(u => !teacherIds.Contains(u.Id)).OrderBy(u => u.FullName)
-            .Select(u => new { u.Id, u.UserName, u.FullName, ClassId = u.ClassroomId }).ToListAsync();
+            .Select(u => new { u.Id, u.UserName, u.FullName, u.Avatar, ClassId = u.ClassroomId }).ToListAsync();
         // distinct correct blanks per student, same measure as the kids' own XP
         var solved = await db.Attempts.Where(a => a.IsCorrect).Select(a => new { a.UserId, a.BlankId }).Distinct()
             .GroupBy(a => a.UserId).Select(g => new { UserId = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.UserId, x => x.Count);
-        return Results.Ok(students.Select(s => new { s.Id, Username = s.UserName, s.FullName, s.ClassId, Solved = solved.GetValueOrDefault(s.Id) }));
+        return Results.Ok(students.Select(s => new { s.Id, Username = s.UserName, s.FullName, s.Avatar, s.ClassId, Solved = solved.GetValueOrDefault(s.Id) }));
     }
 
     public static async Task<IResult> Create(CreateStudentRequest req, UserManager<AppUser> users, AppDb db)

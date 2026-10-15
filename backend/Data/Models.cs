@@ -8,6 +8,9 @@ public class AppUser : IdentityUser
     public string FullName { get; set; } = "";
     public int? ClassroomId { get; set; }
     public Classroom? Classroom { get; set; }
+    public string? Avatar { get; set; } // file name in Data/avatars, null = show the initial
+    public string? Mood { get; set; } // one of MeController.Moods, null = none
+    public bool ProfileSetUp { get; set; } // false until the first profile save; students must pick a photo + mood first
 }
 
 public class Classroom

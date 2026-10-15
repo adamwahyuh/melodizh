@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { api } from '../api'
+import Avatar from './Avatar'
 import Loading from './Loading'
 
 const PODIUM = ['gold', 'silver', 'bronze']
@@ -35,7 +36,7 @@ export default function RankingPage() {
     <>
       <section className="page-head">
         <h1><Crown className="title-icon" /> Peringkat {ranking.className && <>Kelas {ranking.className}</>}</h1>
-        <p className="muted">Diurutkan dari poin terbanyak. Setiap jawaban benar = +20 poin.</p>
+        <p className="muted">Diurutkan dari poin terbanyak. Jawaban benar pertama +5 poin, benar berturut-turut naik +5 lagi (10, 15, 20...). Salah sekali, mulai lagi dari 5.</p>
       </section>
 
       {isTeacher && (
@@ -63,7 +64,7 @@ export default function RankingPage() {
               transition={{ delay: Math.min(i, 10) * 0.05 }}
             >
               <span className={`rank ${PODIUM[s.rank - 1] ?? ''}`}>{s.rank <= 3 ? <Medal size={22} aria-label={`Peringkat ${s.rank}`} /> : s.rank}</span>
-              <span className="avatar" aria-hidden>{s.fullName[0].toUpperCase()}</span>
+              <Avatar user={s} zoom />
               <b className="name"><Link to={s.isMe ? '/profile' : `/profile/${s.id}`}>{s.fullName}</Link>{s.isMe && <span className="small muted"> (kamu)</span>}</b>
               <span className="points"><Zap size={16} /> {s.points}</span>
             </motion.li>

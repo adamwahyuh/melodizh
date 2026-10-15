@@ -1,6 +1,9 @@
 const TOKEN_KEY = 'token'
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
+// images in backend/Data/avatars, served without auth
+export const avatarUrl = (file) => `/api/avatars/${encodeURIComponent(file)}`
+
 export const logout = () => localStorage.removeItem(TOKEN_KEY)
 
 export class ApiError extends Error {

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { api } from '../api'
+import Avatar from './Avatar'
 import Loading from './Loading'
 
 const ALL = 'all'
@@ -249,7 +250,7 @@ function StudentRow({ student, classes, className, onChanged }) {
         </form>
       ) : (
         <>
-          <span className="name"><span className="avatar small-avatar" aria-hidden>{student.fullName[0]?.toUpperCase()}</span><Link to={`/profile/${student.id}`}>{student.fullName}</Link></span>
+          <span className="name"><Avatar user={student} className="small-avatar" zoom /><Link to={`/profile/${student.id}`}>{student.fullName}</Link></span>
           <code>{student.username}</code>
           <span>{className ? <span className="class-tag">{className}</span> : <span className="muted small">Tanpa kelas</span>}</span>
           <span><b>{student.solved}</b> <span className="muted small">soal</span></span>

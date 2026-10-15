@@ -15,7 +15,7 @@ public static class ProfilesController
         var uid = UserId(user);
         if (id == "me") id = uid;
         var p = await db.Users.Where(u => u.Id == id)
-            .Select(u => new { u.UserName, u.FullName, u.ClassroomId, ClassName = u.Classroom != null ? u.Classroom.Name : null })
+            .Select(u => new { u.UserName, u.FullName, u.Avatar, u.Mood, u.ClassroomId, ClassName = u.Classroom != null ? u.Classroom.Name : null })
             .FirstOrDefaultAsync();
         if (p is null) return id == uid ? Results.Unauthorized() : Results.NotFound();
 
@@ -37,7 +37,7 @@ public static class ProfilesController
         {
             Id = id,
             Username = isMe || viewerIsTeacher ? p.UserName : null,
-            p.FullName, p.ClassName, IsTeacher = isTeacher, IsMe = isMe, Points = points,
+            p.FullName, p.Avatar, p.Mood, p.ClassName, IsTeacher = isTeacher, IsMe = isMe, Points = points,
             Rank = p.ClassroomId is null ? (int?)null : classPoints.Count(x => x > points) + 1,
             ClassSize = classPoints.Count,
             Songs = isTeacher ? null : await SongsController.SongsFor(db, id),

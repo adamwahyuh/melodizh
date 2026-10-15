@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { CARD_COLORS } from '../fun'
 import { ACHIEVEMENTS, gameStats, levelFor, songShelves, stars } from '../lyrics'
+import Avatar, { MoodBadge } from './Avatar'
 import Loading from './Loading'
 import Mascot from './Mascot'
 import { ACHIEVEMENT_ICONS } from '../achievementIcons'
@@ -136,15 +137,16 @@ export default function ProfilePage() {
       {/* opened from the leaderboard or (teachers) the student list: go back there */}
       {!p.isMe && <button type="button" className="back profile-back" onClick={() => navigate(-1)}><ArrowLeft size={18} /> Kembali</button>}
       <section className="card profile-head">
-        <span className="avatar big" aria-hidden>{p.fullName[0].toUpperCase()}</span>
+        <Avatar user={p} className="big" zoom />
         <div>
           <h1>{p.fullName}</h1>
+          <MoodBadge mood={p.mood} />
           {p.username && <p className="muted"><UserRound size={16} /> {p.username}</p>}
           <p className="muted">
             {p.isTeacher ? <><GraduationCap size={16} /> Guru</> : <><School size={16} /> {p.className ?? 'Belum masuk kelas'}</>}
           </p>
         </div>
-        {p.isMe && <Link to="/settings" className="settings-link" title="Pengaturan" aria-label="Pengaturan"><Settings size={26} /></Link>}
+        {p.isMe && <Link to="/settings" className="settings-link" title="Edit profil & pengaturan" aria-label="Edit profil dan pengaturan"><Settings size={26} /></Link>}
       </section>
 
       {!p.isTeacher && (
