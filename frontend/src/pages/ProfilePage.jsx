@@ -1,4 +1,4 @@
-import { ArrowLeft, Crown, Disc3, Flame, GraduationCap, Headphones, Medal, Play, School, Settings, Trophy, UserRound, Zap } from 'lucide-react'
+import { ArrowLeft, Building2, Crown, Disc3, Flame, GraduationCap, Hash, Headphones, Medal, Play, School, Settings, Trophy, UserRound, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -6,6 +6,7 @@ import { api } from '../api'
 import { CARD_COLORS } from '../fun'
 import { ACHIEVEMENTS, TIERS, gameStats, levelFor, songShelves, stars } from '../lyrics'
 import Avatar, { MoodBadge } from './Avatar'
+import { GENDERS } from '../moods'
 import FriendButton from './FriendButton'
 import Loading from './Loading'
 import Mascot from './Mascot'
@@ -134,6 +135,7 @@ export default function ProfilePage() {
 
   if (error) return <p className="error" role="alert">{error} <Link to="/ranking">Kembali</Link></p>
   if (!p) return <Loading text="Memuat profil..." />
+  const gender = GENDERS.find((g) => g.id === p.gender)
 
   return (
     <>
@@ -142,9 +144,11 @@ export default function ProfilePage() {
       <section className="card profile-head">
         <Avatar user={p} className="big" zoom />
         <div>
-          <h1>{p.fullName}</h1>
+          <h1>{p.fullName} {gender && <gender.Icon className="title-icon" role="img" aria-label={gender.label}><title>{gender.label}</title></gender.Icon>}</h1>
           <MoodBadge mood={p.mood} />
+          <p className="muted"><Hash size={16} /> UID {p.uid}</p>
           {p.username && <p className="muted"><UserRound size={16} /> {p.username}</p>}
+          {p.school && <p className="muted"><Building2 size={16} /> {p.school}</p>}
           <p className="muted">
             {p.isTeacher ? <><GraduationCap size={16} /> Guru</> : <><School size={16} /> {p.className ?? 'Belum masuk kelas'}</>}
           </p>

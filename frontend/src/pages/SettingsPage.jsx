@@ -4,13 +4,19 @@ import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { api, avatarUrl } from '../api'
 import { celebrate } from '../fun'
-import { MOODS } from '../moods'
+import { GENDERS, MOODS } from '../moods'
 import Avatar, { MoodBadge } from './Avatar'
+import BirthDatePicker from './BirthDatePicker'
 
 // Display name, photo (from backend/Data/avatars) and mood; empty choice = remove.
 // setup: the first-login version (App.jsx) where a photo and a mood must be picked, no "none" options.
+// Students must also fill the birth date and gender (the server checks it); school and email are optional.
 export function ProfileForm({ me, setup = false }) {
-  const [form, setForm] = useState({ fullName: me.fullName, avatar: me.avatar ?? null, mood: me.mood ?? null })
+  const [form, setForm] = useState({
+    fullName: me.fullName, avatar: me.avatar ?? null, mood: me.mood ?? null,
+    birthDate: me.birthDate ?? '', gender: me.gender ?? '', school: me.school ?? '', email: me.email ?? '',
+  })
+  const required = !me.isTeacher
   const [avatars, setAvatars] = useState([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
@@ -23,7 +29,7 @@ export function ProfileForm({ me, setup = false }) {
     e.preventDefault()
     setBusy(true)
     try {
-      await api('/me/profile', { method: 'PUT', body: form })
+      await api('/me/profile', { method: 'PUT', body: { ...form, birthDate: form.birthDate || null, gender: form.gender || null } })
       await me.reloadMe()
       celebrate()
       setMessage({ text: 'Yeay, profilmu tersimpan!' })
@@ -51,11 +57,26 @@ export function ProfileForm({ me, setup = false }) {
 
       <div className="editor-fields">
         {setup
-          ? <h2><PartyPopper className="title-icon" /> Halo, selamat datang! Pilih foto dan mood dulu, ya</h2>
+          ? <h2><PartyPopper className="title-icon" /> Halo, selamat datang! Lengkapi profilmu dulu, ya</h2>
           : <h2><UserRound className="title-icon" /> Edit profil</h2>}
-        <label className="name-field">Nama tampilan
+        <label className="name-field"><span>Nama tampilan<span className="req" aria-hidden>*</span></span>
           <input value={form.fullName} onChange={(e) => pick('fullName', e.target.value)} maxLength={60} required placeholder="Tulis namamu" />
         </label>
+        <div className="detail-fields">
+          <BirthDatePicker value={form.birthDate} onChange={(v) => pick('birthDate', v)} required={required} />
+          <label><span>Jenis kelamin{required && <span className="req" aria-hidden>*</span>}</span>
+            <select value={form.gender} onChange={(e) => pick('gender', e.target.value)} required={required}>
+              <option value="">Pilih...</option>
+              {GENDERS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+            </select>
+          </label>
+          <label>Sekolah
+            <input value={form.school} onChange={(e) => pick('school', e.target.value)} maxLength={100} placeholder="Nama sekolahmu" />
+          </label>
+          <label>Email
+            <input type="email" value={form.email} onChange={(e) => pick('email', e.target.value)} maxLength={256} autoComplete="email" placeholder="nama@contoh.com" />
+          </label>
+        </div>
 
         <fieldset className="picker">
           <legend>Pilih foto profil</legend>
@@ -93,9 +114,9 @@ export function ProfileForm({ me, setup = false }) {
 
         <div className="editor-actions">
           {setup
-            ? <button className="btn primary big" disabled={busy || !form.avatar || !form.mood}><Rocket size={20} /> {busy ? 'Menyimpan...' : 'Ayo mulai!'}</button>
+            ? <button className="btn primary big" disabled={busy || !form.avatar || !form.mood || !form.birthDate || !form.gender}><Rocket size={20} /> {busy ? 'Menyimpan...' : 'Ayo mulai!'}</button>
             : <button className="btn primary big" disabled={busy}><Save size={20} /> {busy ? 'Menyimpan...' : 'Simpan profil'}</button>}
-          {setup && (!form.avatar || !form.mood) && <p className="muted">{!form.avatar ? 'Pilih foto profilmu dulu.' : 'Sekarang pilih mood-mu.'}</p>}
+          {setup && (!form.avatar || !form.mood || !form.birthDate || !form.gender) && <p className="muted">{!form.birthDate || !form.gender ? 'Isi tanggal lahir dan jenis kelamin dulu.' : !form.avatar ? 'Pilih foto profilmu dulu.' : 'Sekarang pilih mood-mu.'}</p>}
           {message && <p className={message.error ? 'error' : 'success'} role="status">{message.text}</p>}
         </div>
       </div>

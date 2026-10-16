@@ -10,13 +10,13 @@ public static class ProfilesController
 {
     // A profile page: your own ("me") or any student's; teachers see anyone's.
     // Students can't open a teacher's profile (a 404, same as a missing id).
-    // The username (half of a login) is only shown to its owner and to teachers.
+    // The username (half of a login) is only shown to its owner and to teachers. The birth date is never on a profile.
     public static async Task<IResult> Get(string id, AppDb db, ClaimsPrincipal user)
     {
         var uid = UserId(user);
         if (id == "me") id = uid;
         var p = await db.Users.Where(u => u.Id == id)
-            .Select(u => new { u.UserName, u.FullName, u.Avatar, u.Mood, u.ClassroomId, u.CurrentStreak, u.BestStreak, ClassName = u.Classroom != null ? u.Classroom.Name : null })
+            .Select(u => new { u.Uid, u.UserName, u.FullName, u.Avatar, u.Mood, u.Gender, u.School, u.ClassroomId, u.CurrentStreak, u.BestStreak, ClassName = u.Classroom != null ? u.Classroom.Name : null })
             .FirstOrDefaultAsync();
         if (p is null) return id == uid ? Unauthorized() : NotFound("Profil tidak ditemukan.");
 
@@ -31,7 +31,8 @@ public static class ProfilesController
             .Select(u => db.Attempts.Where(a => a.UserId == u.Id).Sum(a => a.Points)).ToListAsync();
 
         return Ok(new ProfileResponse(
-            id, isMe || viewerIsTeacher ? p.UserName : null, p.FullName, p.Avatar, p.Mood, p.ClassName,
+            id, p.Uid, isMe || viewerIsTeacher ? p.UserName : null, p.FullName, p.Avatar, p.Mood, p.ClassName,
+            p.Gender, p.School,
             isTeacher, isMe, points, p.CurrentStreak, p.BestStreak,
             p.ClassroomId is null ? null : classPoints.Count(x => x > points) + 1,
             classPoints.Count,

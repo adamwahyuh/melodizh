@@ -24,6 +24,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
         b.Entity<Classroom>().HasIndex(x => x.Name).IsUnique();
         b.Entity<Classroom>().Property(x => x.Name).UseCollation("NOCASE"); // "Kelas 1A" == "kelas 1a"
         // deleting a class keeps its students, they just become "tanpa kelas"
+        b.Entity<AppUser>().HasIndex(x => x.Uid).IsUnique();
         b.Entity<AppUser>().HasOne(x => x.Classroom).WithMany(x => x.Students).OnDelete(DeleteBehavior.SetNull);
         // deleting a student removes their friendships and requests
         b.Entity<Friendship>().HasOne(x => x.Requester).WithMany().HasForeignKey(x => x.RequesterId).OnDelete(DeleteBehavior.Cascade);

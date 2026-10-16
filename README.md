@@ -6,6 +6,8 @@ Lagu diputar dari YouTube, berhenti di baris yang punya kata kosong, anak memili
 - `backend/`: ASP.NET Core (.NET 10) + EF Core + SQLite + Identity (login pakai bearer token)
 - `frontend/`: React + Vite + React Router
 
+Daftar lengkap fitur ada di [list-feature.md](list-feature.md).
+
 ## Menjalankan
 
 ```bash

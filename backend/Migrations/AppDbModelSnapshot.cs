@@ -31,6 +31,9 @@ namespace Melodizh.Api.Migrations
                     b.Property<int>("BestStreak")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateOnly?>("BirthDate")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("ClassroomId")
                         .HasColumnType("INTEGER");
 
@@ -50,6 +53,9 @@ namespace Melodizh.Api.Migrations
 
                     b.Property<string>("FullName")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Gender")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("LockoutEnabled")
@@ -81,10 +87,16 @@ namespace Melodizh.Api.Migrations
                     b.Property<bool>("ProfileSetUp")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("School")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Uid")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("UserName")
@@ -101,6 +113,9 @@ namespace Melodizh.Api.Migrations
                     b.HasIndex("NormalizedUserName")
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.ToTable("AspNetUsers", (string)null);
                 });

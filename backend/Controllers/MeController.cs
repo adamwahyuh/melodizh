@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Melodizh.Api.Data;
 using Melodizh.Api.Dtos.Requests;
@@ -14,12 +15,13 @@ public static class MeController
     {
         var uid = UserId(user);
         var me = await db.Users.Where(u => u.Id == uid)
-            .Select(u => new { u.UserName, u.FullName, u.Avatar, u.Mood, u.ProfileSetUp, u.CurrentStreak, u.BestStreak, ClassName = u.Classroom != null ? u.Classroom.Name : null })
+            .Select(u => new { u.Uid, u.UserName, u.FullName, u.Avatar, u.Mood, u.BirthDate, u.Gender, u.School, u.Email, u.ProfileSetUp, u.CurrentStreak, u.BestStreak, ClassName = u.Classroom != null ? u.Classroom.Name : null })
             .FirstOrDefaultAsync();
         if (me is null) return Unauthorized(); // account was deleted while the token is still valid
         var points = await db.Attempts.Where(a => a.UserId == uid).SumAsync(a => a.Points);
         var requests = await db.Friendships.CountAsync(f => f.AddresseeId == uid && !f.Accepted);
-        return Ok(new MeResponse(me.UserName, me.FullName, me.Avatar, me.Mood, me.ProfileSetUp, me.ClassName, IsTeacher(user), points, me.CurrentStreak, me.BestStreak, requests));
+        var setUp = me.ProfileSetUp && (IsTeacher(user) || me.BirthDate is not null && me.Gender is not null);
+        return Ok(new MeResponse(me.Uid, me.UserName, me.FullName, me.Avatar, me.Mood, me.BirthDate, me.Gender, me.School, me.Email, setUp, me.ClassName, IsTeacher(user), points, me.CurrentStreak, me.BestStreak, requests));
     }
 
     public static async Task<IResult> Progress(AppDb db, ClaimsPrincipal user) => Ok(await ProgressFor(db, UserId(user)));
@@ -37,6 +39,9 @@ public static class MeController
     // must match MOODS in frontend/src/moods.js
     static readonly string[] Moods = ["happy", "sad", "excited", "angry", "bored", "love"];
 
+    // must match GENDERS in frontend/src/moods.js
+    static readonly string[] Genders = ["male", "female"];
+
     public static string AvatarDir(IWebHostEnvironment env) => Path.Combine(env.ContentRootPath, "Data", "avatars");
 
     // Every image in Data/avatars; dropping a file there makes it pickable right away.
@@ -46,7 +51,7 @@ public static class MeController
             .Where(f => Path.GetExtension(f)!.ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".webp" or ".gif" or ".svg")
             .Order().ToList());
 
-    // Anyone edits their own display name, avatar (null = remove) and mood (null = none).
+    // Anyone edits their own display name, avatar (null = remove), mood (null = none) and personal details.
     public static async Task<IResult> UpdateProfile(UpdateProfileRequest req, ClaimsPrincipal user, UserManager<AppUser> users, IWebHostEnvironment env)
     {
         var me = await users.GetUserAsync(user);
@@ -56,9 +61,24 @@ public static class MeController
         // GetFileName check stops "../" paths; the file must still be in the folder
         if (req.Avatar is { } a && (Path.GetFileName(a) != a || !File.Exists(Path.Combine(AvatarDir(env), a)))) return Error("Foto profil tidak ditemukan.");
         if (req.Mood is { } m && !Moods.Contains(m)) return Error("Mood tidak dikenal.");
+        var student = !IsTeacher(user);
+        if (student && req.BirthDate is null) return Error("Tanggal lahir wajib diisi.");
+        if (req.BirthDate is { } b && b.Year < 1900) return Error("Tanggal lahir tidak valid.");
+        if (req.BirthDate > DateOnly.FromDateTime(DateTime.Today).AddYears(-3)) return Error("Tanggal lahir paling lambat 3 tahun yang lalu.");
+        if (student && req.Gender is null) return Error("Jenis kelamin wajib dipilih.");
+        if (req.Gender is { } g && !Genders.Contains(g)) return Error("Jenis kelamin tidak dikenal.");
+        var school = string.IsNullOrWhiteSpace(req.School) ? null : req.School.Trim();
+        if (school?.Length > 100) return Error("Nama sekolah maksimal 100 karakter.");
+        var email = string.IsNullOrWhiteSpace(req.Email) ? null : req.Email.Trim();
+        if (email is not null && (email.Length > 256 || !new EmailAddressAttribute().IsValid(email))) return Error("Format email tidak valid.");
         me.FullName = name;
         me.Avatar = req.Avatar;
         me.Mood = req.Mood;
+        me.BirthDate = req.BirthDate;
+        me.Gender = req.Gender;
+        me.School = school;
+        me.Email = email;
+        me.NormalizedEmail = users.NormalizeEmail(email);
         me.ProfileSetUp = true;
         var result = await users.UpdateAsync(me);
         return result.Succeeded ? Ok("Profil disimpan.") : Error(StudentsController.Describe(result));

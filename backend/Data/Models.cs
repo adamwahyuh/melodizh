@@ -13,6 +13,12 @@ public class AppUser : IdentityUser
     public bool ProfileSetUp { get; set; } // false until the first profile save; students must pick a photo + mood first
     public int CurrentStreak { get; set; } // correct answers in a row, across songs; any wrong answer resets it (BlanksController.Answer)
     public int BestStreak { get; set; } // highest CurrentStreak ever
+    // public numeric id shown on the profile; random so it doesn't reveal how many accounts exist
+    // shortcut: a collision (unique index) fails that one account creation, fine for a few thousand users; retry on DbUpdateException if it grows
+    public long Uid { get; set; } = Random.Shared.NextInt64(10_000_000, 100_000_000);
+    public DateOnly? BirthDate { get; set; } // students must fill it (and Gender) before playing, see MeResponse.ProfileSetUp
+    public string? Gender { get; set; } // "male" | "female" (MeController.Genders)
+    public string? School { get; set; }
 }
 
 // A friend request between two students (Accepted = false) or, once accepted, a friendship. One row per pair.

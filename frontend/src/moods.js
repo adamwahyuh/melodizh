@@ -1,4 +1,4 @@
-import { Angry, Frown, Heart, Laugh, Meh, Smile } from 'lucide-react'
+import { Angry, Frown, Heart, Laugh, Mars, Meh, Smile, Venus } from 'lucide-react'
 
 // ids must match MeController.Moods on the backend
 export const MOODS = [
@@ -9,3 +9,6 @@ export const MOODS = [
   { id: 'bored', label: "I'm bored", Icon: Meh },
   { id: 'love', label: "I'm in love", Icon: Heart },
 ]
+
+// ids must match MeController.Genders on the backend
+export const GENDERS = [{ id: 'male', label: 'Laki-laki', Icon: Mars }, { id: 'female', label: 'Perempuan', Icon: Venus }]
