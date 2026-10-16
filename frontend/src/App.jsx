@@ -16,6 +16,7 @@ import SettingsPage, { ProfileForm } from './pages/SettingsPage'
 import SongsPage from './pages/SongsPage'
 import StudentsPage from './pages/StudentsPage'
 import SyncPage from './pages/SyncPage'
+import ThemeSwitch from './pages/ThemeSwitch'
 
 function Layout() {
   const [me, setMe] = useState(null)
@@ -47,6 +48,7 @@ function Layout() {
           {me?.isTeacher && <NavLink to="/students"><Users size={18} /> Murid</NavLink>}
         </nav>
         <div className="user">
+          <ThemeSwitch />
           {me && (
             <NavLink to="/profile" end className="avatar-chip" title="Profil saya">
               <Avatar user={me} />
