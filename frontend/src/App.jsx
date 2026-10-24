@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Crown, GraduationCap, HeartHandshake, LogOut, Mic, Music, Trophy, Users } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Crown, GraduationCap, HeartHandshake, LogOut, Megaphone, Mic, Music, Trophy, Users } from 'lucide-react'
 import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
 import { api, getToken, logout } from './api'
 import { APP_NAME } from './config'
+import AnnouncementsPage from './pages/AnnouncementsPage'
 import FloatingNotes from './pages/FloatingNotes'
 import FriendsPage from './pages/FriendsPage'
 import Avatar from './pages/Avatar'
@@ -22,13 +23,14 @@ function Layout() {
   const [me, setMe] = useState(null)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const reloadMe = useCallback(() => api('/me').then(setMe), []) // stable, so pages can use it in effect deps
 
   useEffect(() => {
     api('/me').then(setMe).catch((e) => setError(e.message))
   }, [])
 
   if (!getToken()) return <Navigate to="/login" replace />
-  const ctx = { ...me, reloadMe: () => api('/me').then(setMe) }
+  const ctx = { ...me, reloadMe }
 
   return (
     <>
@@ -45,6 +47,10 @@ function Layout() {
               {me.friendRequests > 0 && <span className="count-badge" aria-label={`${me.friendRequests} permintaan pertemanan baru`}>{me.friendRequests}</span>}
             </NavLink>
           )}
+          <NavLink to="/announcements">
+            <Megaphone size={18} /> Pengumuman
+            {me?.newAnnouncements > 0 && <span className="count-badge" aria-label={`${me.newAnnouncements} pengumuman baru`}>{me.newAnnouncements}</span>}
+          </NavLink>
           {me?.isTeacher && <NavLink to="/students"><Users size={18} /> Murid</NavLink>}
         </nav>
         <div className="user">
@@ -87,6 +93,7 @@ export default function App() {
           <Route path="profile/:id" element={<ProfilePage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="students" element={<StudentsPage />} />
+          <Route path="announcements" element={<AnnouncementsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

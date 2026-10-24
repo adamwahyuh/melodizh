@@ -47,6 +47,14 @@ Aplikasi belajar tenses bahasa Inggris lewat lagu untuk anak-anak. Lihat [README
 - Hapus teman (dengan konfirmasi).
 - Tanda jumlah permintaan baru di menu.
 
+## Pengumuman
+
+- Guru menulis pengumuman (judul + isi) dan memilih siapa yang bisa melihat: **semua kelas** atau kelas tertentu (boleh lebih dari satu).
+- Murid melihat pengumuman untuk kelasnya di menu **Pengumuman**; yang belum pernah dilihat diberi tanda **Baru** dan jumlahnya muncul di menu.
+- Setiap kali murid membuka halaman pengumuman, waktu terakhir dilihat dicatat (dilihat lagi = waktunya diperbarui).
+- Guru melihat "Dilihat x/y murid" dan daftar murid beserta kapan terakhir melihat, atau "Belum dilihat".
+- Guru bisa menghapus pengumuman (dengan konfirmasi).
+
 ## Profil
 
 - Profil berisi foto, mood, nama, kelas, ID 8 digit, poin, dan streak.

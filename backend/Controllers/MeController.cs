@@ -15,13 +15,15 @@ public static class MeController
     {
         var uid = UserId(user);
         var me = await db.Users.Where(u => u.Id == uid)
-            .Select(u => new { u.Uid, u.UserName, u.FullName, u.Avatar, u.Mood, u.BirthDate, u.Gender, u.School, u.Email, u.ProfileSetUp, u.CurrentStreak, u.BestStreak, ClassName = u.Classroom != null ? u.Classroom.Name : null })
+            .Select(u => new { u.Uid, u.UserName, u.FullName, u.Avatar, u.Mood, u.BirthDate, u.Gender, u.School, u.Email, u.ProfileSetUp, u.CurrentStreak, u.BestStreak, u.ClassroomId, ClassName = u.Classroom != null ? u.Classroom.Name : null })
             .FirstOrDefaultAsync();
         if (me is null) return Unauthorized(); // account was deleted while the token is still valid
         var points = await db.Attempts.Where(a => a.UserId == uid).SumAsync(a => a.Points);
         var requests = await db.Friendships.CountAsync(f => f.AddresseeId == uid && !f.Accepted);
+        var unseen = IsTeacher(user) ? 0 : await AnnouncementsController.Visible(db, me.ClassroomId)
+            .CountAsync(a => !db.AnnouncementViews.Any(v => v.AnnouncementId == a.Id && v.UserId == uid));
         var setUp = me.ProfileSetUp && (IsTeacher(user) || me.BirthDate is not null && me.Gender is not null);
-        return Ok(new MeResponse(me.Uid, me.UserName, me.FullName, me.Avatar, me.Mood, me.BirthDate, me.Gender, me.School, me.Email, setUp, me.ClassName, IsTeacher(user), points, me.CurrentStreak, me.BestStreak, requests));
+        return Ok(new MeResponse(me.Uid, me.UserName, me.FullName, me.Avatar, me.Mood, me.BirthDate, me.Gender, me.School, me.Email, setUp, me.ClassName, IsTeacher(user), points, me.CurrentStreak, me.BestStreak, requests, unseen));
     }
 
     public static async Task<IResult> Progress(AppDb db, ClaimsPrincipal user) => Ok(await ProgressFor(db, UserId(user)));

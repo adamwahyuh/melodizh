@@ -33,6 +33,30 @@ public class Friendship
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+// Posted by a teacher to every class (AllClasses) or only to the classes in Classrooms.
+public class Announcement
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Body { get; set; } = "";
+    public string AuthorId { get; set; } = "";
+    public AppUser Author { get; set; } = null!;
+    // explicit flag, not "no classes": deleting the only target class must not make it visible to everyone
+    public bool AllClasses { get; set; }
+    public List<Classroom> Classrooms { get; set; } = [];
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+// Who has seen an announcement; LastSeenAt moves forward every time the student opens the list again.
+public class AnnouncementView
+{
+    public int AnnouncementId { get; set; }
+    public Announcement Announcement { get; set; } = null!;
+    public string UserId { get; set; } = "";
+    public AppUser User { get; set; } = null!;
+    public DateTime LastSeenAt { get; set; } = DateTime.UtcNow;
+}
+
 public class Classroom
 {
     public int Id { get; set; }

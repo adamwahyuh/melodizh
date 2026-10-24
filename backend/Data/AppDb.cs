@@ -12,6 +12,8 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
     public DbSet<Classroom> Classrooms => Set<Classroom>();
     public DbSet<SongCompletion> SongCompletions => Set<SongCompletion>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<AnnouncementView> AnnouncementViews => Set<AnnouncementView>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -31,5 +33,10 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
         b.Entity<Friendship>().HasOne(x => x.Addressee).WithMany().HasForeignKey(x => x.AddresseeId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Friendship>().HasIndex(x => new { x.RequesterId, x.AddresseeId }).IsUnique();
         b.Entity<Friendship>().HasIndex(x => x.AddresseeId);
+        b.Entity<Announcement>().HasMany(x => x.Classrooms).WithMany(); // join rows go when either side is deleted
+        b.Entity<Announcement>().HasOne(x => x.Author).WithMany().OnDelete(DeleteBehavior.Cascade);
+        // one row per student per announcement; deleting either side removes it
+        b.Entity<AnnouncementView>().HasKey(x => new { x.AnnouncementId, x.UserId });
+        b.Entity<AnnouncementView>().HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Cascade);
     }
 }

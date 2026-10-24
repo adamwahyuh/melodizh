@@ -109,7 +109,7 @@ public static class FriendsController
     static Task<Friendship?> Incoming(AppDb db, int id, string uid) =>
         db.Friendships.FirstOrDefaultAsync(f => f.Id == id && f.AddresseeId == uid && !f.Accepted);
 
-    static IQueryable<AppUser> Students(AppDb db)
+    internal static IQueryable<AppUser> Students(AppDb db)
     {
         var teacherIds = db.UserRoles.Where(r => db.Roles.Any(x => x.Id == r.RoleId && x.Name == TeacherRole)).Select(r => r.UserId);
         return db.Users.Where(u => !teacherIds.Contains(u.Id));

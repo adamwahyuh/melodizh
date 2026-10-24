@@ -37,6 +37,7 @@ public static class ApiRoutes
         friends.MapPost("/requests/{id:int}/reject", FriendsController.Reject).Returns<object>();
         friends.MapDelete("/{userId}", FriendsController.Remove).Returns<object>();
         api.MapGet("/profiles/{id}", ProfilesController.Get).WithTags("Profiles").Returns<ProfileResponse>();
+        api.MapGet("/announcements", AnnouncementsController.List).WithTags("Announcements").Returns<List<AnnouncementItem>>();
 
         var teacher = api.MapGroup("").RequireAuthorization(Http.TeacherRole).Returns<object>(403);
         teacher.MapPut("/songs/{id:int}/timings", SongsController.SaveTimings).WithTags("Songs").Returns<object>();
@@ -48,6 +49,9 @@ public static class ApiRoutes
         teacher.MapPost("/students", StudentsController.Create).WithTags("Students").Returns<CreatedStudentResponse>();
         teacher.MapPut("/students/{id}", StudentsController.Update).WithTags("Students").Returns<object>();
         teacher.MapDelete("/students/{id}", StudentsController.Delete).WithTags("Students").Returns<object>();
+        teacher.MapPost("/announcements", AnnouncementsController.Create).WithTags("Announcements").Returns<object>();
+        teacher.MapDelete("/announcements/{id:int}", AnnouncementsController.Delete).WithTags("Announcements").Returns<object>();
+        teacher.MapGet("/announcements/{id:int}/views", AnnouncementsController.Views).WithTags("Announcements").Returns<List<AnnouncementViewer>>();
     }
 
     // Documents ApiResponse<T> for the given status codes (200 by default) in Swagger.
