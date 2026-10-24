@@ -220,3 +220,20 @@ export function songShelves(songs) {
     playing: songs.filter((s) => !s.completed && s.answeredBlanks > 0),
   }
 }
+
+// "Trivia Hari Ini" on the dashboard: the same tip all day, a new one tomorrow.
+export const TRIVIA = [
+  'Kata "have" dalam present tense berubah jadi "has" untuk orang ketiga (he, she, it), lho!',
+  'Di Simple Present, kata kerja untuk he, she, it diberi akhiran -s: "She sings".',
+  'Kata kerja tak beraturan seperti "go" berubah jadi "went" di Simple Past, bukan "goed".',
+  '"Will" dipakai untuk semua subjek di Simple Future: I will, you will, she will.',
+  'Present Continuous selalu butuh am, is, atau are sebelum kata kerja -ing: "I am singing".',
+  'Past Continuous memakai was atau were: "They were dancing".',
+  'Present Perfect memakai have atau has + kata kerja bentuk ketiga: "I have seen".',
+  'Kata "yesterday" dan "last night" adalah petunjuk untuk Simple Past.',
+  'Kata "now" dan "right now" biasanya petunjuk untuk Present Continuous.',
+  'Kata "tomorrow" dan "next week" adalah petunjuk untuk Simple Future.',
+]
+
+export const triviaOfDay = (date = new Date()) =>
+  TRIVIA[Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000) % TRIVIA.length]

@@ -75,7 +75,7 @@ export default function ProgressPage() {
 
       <h2><BookOpen className="title-icon" /> Per Tense</h2>
       {data.tenses.length === 0 ? (
-        <div className="card empty"><Headphones className="empty-icon" />Belum ada latihan. <Link to="/">Ayo mulai bernyanyi!</Link></div>
+        <div className="card empty"><Headphones className="empty-icon" />Belum ada latihan. <Link to="/songs">Ayo mulai bernyanyi!</Link></div>
       ) : (
         <div className="card tense-list">
           {data.tenses.map((t, i) => {

@@ -112,7 +112,7 @@ function SongShelves({ songs, isMe }) {
         <span className="filter-chip active">{playing.length} lagu</span>
       </div>
       {playing.length === 0 ? (
-        <div className="card empty">{isMe ? <><Mascot message={finished.length ? 'Tidak ada lagu yang tertunda. Hebat! Coba lagu baru, yuk!' : 'Belum ada lagu yang dimainkan. Ayo mulai!'} /> <Link to="/">Pilih lagu</Link></> : <Mascot message="Tidak ada lagu yang sedang dimainkan." />}</div>
+        <div className="card empty">{isMe ? <><Mascot message={finished.length ? 'Tidak ada lagu yang tertunda. Hebat! Coba lagu baru, yuk!' : 'Belum ada lagu yang dimainkan. Ayo mulai!'} /> <Link to="/songs">Pilih lagu</Link></> : <Mascot message="Tidak ada lagu yang sedang dimainkan." />}</div>
       ) : (
         <div className="shelf">{playing.map((s, i) => <PlayingCard key={s.id} song={s} i={i} isMe={isMe} />)}</div>
       )}

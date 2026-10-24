@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Crown, GraduationCap, HeartHandshake, LogOut, Megaphone, Mic, Music, Trophy, Users } from 'lucide-react'
-import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
+import { Bell, Crown, GraduationCap, HeartHandshake, Home, LogOut, Megaphone, Music, Search, Settings, Trophy, UserRound, Users } from 'lucide-react'
+import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, getToken, logout } from './api'
-import { APP_NAME } from './config'
 import AnnouncementsPage from './pages/AnnouncementsPage'
+import HomePage from './pages/HomePage'
+import LandingPage, { Logo } from './pages/LandingPage'
+import MascotArt from './pages/MascotArt'
 import FloatingNotes from './pages/FloatingNotes'
 import FriendsPage from './pages/FriendsPage'
 import Avatar from './pages/Avatar'
@@ -19,42 +21,80 @@ import StudentsPage from './pages/StudentsPage'
 import SyncPage from './pages/SyncPage'
 import ThemeSwitch from './pages/ThemeSwitch'
 
+// shortcut: the sidebar lists every page; on phones it turns into a sideways-scrolling row (index.css)
+function Sidebar({ me }) {
+  const links = [
+    ['/', Home, 'Beranda'],
+    ['/songs', Music, 'Daftar Lagu'],
+    ['/progress', Trophy, 'Progres'],
+    ['/ranking', Crown, 'Peringkat'],
+    !me?.isTeacher && ['/friends', HeartHandshake, 'Teman', me?.friendRequests, 'permintaan pertemanan baru'],
+    ['/announcements', Megaphone, 'Pengumuman', me?.newAnnouncements, 'pengumuman baru'],
+    me?.isTeacher && ['/students', Users, 'Murid'],
+    ['/profile', UserRound, 'Profil'],
+    ['/settings', Settings, 'Pengaturan'],
+  ].filter(Boolean)
+  return (
+    <aside className="sidebar">
+      <nav aria-label="Menu utama">
+        {links.map(([to, Icon, label, count, countLabel]) => (
+          <NavLink key={to} to={to} end={to === '/' || to === '/profile'}>
+            <Icon size={22} /> {label}
+            {count > 0 && <span className="count-badge" aria-label={`${count} ${countLabel}`}>{count}</span>}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="sidebar-mascot" aria-hidden>
+        <p>Small steps,<br />Big progress!</p>
+        <MascotArt name="biru" />
+      </div>
+    </aside>
+  )
+}
+
+function SongSearch() {
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  return (
+    <form className="top-search" role="search" onSubmit={(e) => {
+      e.preventDefault()
+      const q = new FormData(e.currentTarget).get('q').trim()
+      navigate(q ? `/songs?q=${encodeURIComponent(q)}` : '/songs')
+    }}>
+      <Search size={20} aria-hidden />
+      <input name="q" type="search" placeholder="Cari lagu, tenses, atau judul..." aria-label="Cari lagu" defaultValue={params.get('q') ?? ''} key={params.get('q')} />
+    </form>
+  )
+}
+
 function Layout() {
   const [me, setMe] = useState(null)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const reloadMe = useCallback(() => api('/me').then(setMe), []) // stable, so pages can use it in effect deps
+  const loggedIn = !!getToken()
 
   useEffect(() => {
-    api('/me').then(setMe).catch((e) => setError(e.message))
-  }, [])
+    if (loggedIn) api('/me').then(setMe).catch((e) => setError(e.message))
+  }, [loggedIn])
 
-  if (!getToken()) return <Navigate to="/login" replace />
+  // guests get the landing page at /, every other page needs a login
+  if (!loggedIn) return pathname === '/' ? <LandingPage /> : <Navigate to="/login" replace />
   const ctx = { ...me, reloadMe }
 
   return (
     <>
       <FloatingNotes />
       <header className="topbar">
-        <NavLink to="/" className="logo"><span className="logo-note"><Music size={26} strokeWidth={2.5} /></span> {APP_NAME}</NavLink>
-        <nav>
-          <NavLink to="/" end><Mic size={18} /> Lagu</NavLink>
-          <NavLink to="/progress"><Trophy size={18} /> Progres</NavLink>
-          <NavLink to="/ranking"><Crown size={18} /> Peringkat</NavLink>
-          {me && !me.isTeacher && (
-            <NavLink to="/friends">
-              <HeartHandshake size={18} /> Teman
-              {me.friendRequests > 0 && <span className="count-badge" aria-label={`${me.friendRequests} permintaan pertemanan baru`}>{me.friendRequests}</span>}
-            </NavLink>
-          )}
-          <NavLink to="/announcements">
-            <Megaphone size={18} /> Pengumuman
-            {me?.newAnnouncements > 0 && <span className="count-badge" aria-label={`${me.newAnnouncements} pengumuman baru`}>{me.newAnnouncements}</span>}
-          </NavLink>
-          {me?.isTeacher && <NavLink to="/students"><Users size={18} /> Murid</NavLink>}
-        </nav>
+        <Logo />
+        <SongSearch />
         <div className="user">
           <ThemeSwitch />
+          <NavLink to="/announcements" className="bell" aria-label="Pengumuman" title="Pengumuman">
+            <Bell size={22} />
+            {me?.newAnnouncements > 0 && <span className="count-badge" aria-label={`${me.newAnnouncements} pengumuman baru`}>{me.newAnnouncements}</span>}
+          </NavLink>
           {me && (
             <NavLink to="/profile" end className="avatar-chip" title="Profil saya">
               <Avatar user={me} />
@@ -65,13 +105,16 @@ function Layout() {
           <button className="btn tiny ghost" onClick={() => { logout(); navigate(me?.isTeacher ? '/login/teacher' : '/login') }}><LogOut size={16} /> Keluar</button>
         </div>
       </header>
-      <main>
-        {error ? <p className="error" role="alert">{error}</p>
-          : !me ? <Loading />
-          // first login: students pick a photo and a mood before any page opens
-          : !me.isTeacher && !me.profileSetUp ? <ProfileForm me={ctx} setup />
-          : <Outlet context={ctx} />}
-      </main>
+      <div className="app-shell">
+        <Sidebar me={me} />
+        <main>
+          {error ? <p className="error" role="alert">{error}</p>
+            : !me ? <Loading />
+            // first login: students pick a photo and a mood before any page opens
+            : !me.isTeacher && !me.profileSetUp ? <ProfileForm me={ctx} setup />
+            : <Outlet context={ctx} />}
+        </main>
+      </div>
     </>
   )
 }
@@ -83,7 +126,8 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/login/teacher" element={<LoginPage teacher />} />
         <Route element={<Layout />}>
-          <Route index element={<SongsPage />} />
+          <Route index element={<HomePage />} />
+          <Route path="songs" element={<SongsPage />} />
           <Route path="songs/:id" element={<PlayerPage />} />
           <Route path="songs/:id/sync" element={<SyncPage />} />
           <Route path="progress" element={<ProgressPage />} />

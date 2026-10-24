@@ -1,11 +1,10 @@
-import { Bird, Heart, PartyPopper } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import MascotArt from './MascotArt'
 
-// A friendly bird with a speech bubble. mood: 'idle' | 'happy' | 'sad'
-const FACES = { idle: Bird, happy: PartyPopper, sad: Heart }
+// A mascot (picture follows the theme) with a speech bubble. mood: 'idle' | 'happy' | 'sad'
+const FACES = { idle: 'main', happy: 'biru', sad: 'guru' }
 
 export default function Mascot({ message, mood = 'idle' }) {
-  const Face = FACES[mood]
   return (
     <div className="mascot">
       <motion.span
@@ -15,7 +14,7 @@ export default function Mascot({ message, mood = 'idle' }) {
         transition={mood === 'idle' ? { repeat: Infinity, duration: 2.4, ease: 'easeInOut' } : { duration: 0.8 }}
         aria-hidden
       >
-        <Face size={34} strokeWidth={2.2} />
+        <MascotArt name={FACES[mood]} />
       </motion.span>
       <AnimatePresence mode="wait">
         {message && (

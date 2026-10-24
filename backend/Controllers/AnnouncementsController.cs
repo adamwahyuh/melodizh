@@ -10,7 +10,7 @@ namespace Melodizh.Api.Controllers;
 // Teachers post to every class or to chosen classes; students see the ones for their class, and each visit is recorded.
 public static class AnnouncementsController
 {
-    public static async Task<IResult> List(AppDb db, ClaimsPrincipal user)
+    public static async Task<IResult> List(AppDb db, ClaimsPrincipal user, bool peek = false) // peek: the dashboard preview, not counted as seen
     {
         var uid = UserId(user);
         if (IsTeacher(user))
@@ -37,9 +37,10 @@ public static class AnnouncementsController
             .ToListAsync();
         // the page shows every announcement in full, so loading it counts as seeing them all; upsert so a second visit only moves LastSeenAt
         var now = DateTime.UtcNow;
-        foreach (var a in mine)
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"INSERT INTO AnnouncementViews (AnnouncementId, UserId, LastSeenAt) VALUES ({a.Id}, {uid}, {now}) ON CONFLICT (AnnouncementId, UserId) DO UPDATE SET LastSeenAt = excluded.LastSeenAt");
+        if (!peek)
+            foreach (var a in mine)
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"INSERT INTO AnnouncementViews (AnnouncementId, UserId, LastSeenAt) VALUES ({a.Id}, {uid}, {now}) ON CONFLICT (AnnouncementId, UserId) DO UPDATE SET LastSeenAt = excluded.LastSeenAt");
         return Ok(mine.Select(a => new AnnouncementItem(a.Id, a.Title, a.Body, a.Author, Utc(a.CreatedAt), a.Classes, !a.Seen, null, null)).ToList());
     }
 

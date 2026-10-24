@@ -102,7 +102,7 @@ export default function SyncPage() {
   return (
     <div className="player-page">
       <div className="player-head">
-        <Link to="/" className="back"><ArrowLeft size={18} /> Daftar lagu</Link>
+        <Link to="/songs" className="back"><ArrowLeft size={18} /> Daftar lagu</Link>
         <h1><Timer className="title-icon" /> Atur Waktu: {song.title}</h1>
       </div>
       <p className="muted">

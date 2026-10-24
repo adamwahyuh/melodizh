@@ -1,4 +1,4 @@
-import { ArrowRight, GraduationCap, LoaderCircle, Music, Rocket } from 'lucide-react'
+import { ArrowLeft, ArrowRight, GraduationCap, LoaderCircle, Music, Rocket } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
@@ -75,6 +75,7 @@ export default function LoginPage({ teacher = false }) {
           </>
         )}
       </motion.form>
+      <Link to="/" className="back login-home"><ArrowLeft size={18} /> Halaman depan</Link>
     </div>
   )
 }

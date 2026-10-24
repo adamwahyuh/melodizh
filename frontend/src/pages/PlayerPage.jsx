@@ -153,7 +153,7 @@ export default function PlayerPage() {
     player?.playVideo()
   }
 
-  if (error) return <p className="error" role="alert">{error} <Link to="/">Kembali</Link></p>
+  if (error) return <p className="error" role="alert">{error} <Link to="/songs">Kembali</Link></p>
   if (!song) return <Loading text="Memuat lagu..." />
 
   const blanks = song.lines.filter((l) => l.blank)
@@ -164,7 +164,7 @@ export default function PlayerPage() {
   return (
     <div className="player-page">
       <div className="player-head">
-        <Link to="/" className="back"><ArrowLeft size={18} /> Daftar lagu</Link>
+        <Link to="/songs" className="back"><ArrowLeft size={18} /> Daftar lagu</Link>
         <h1>{song.title}</h1>
         <AnimatePresence>
           {streak >= 2 && (

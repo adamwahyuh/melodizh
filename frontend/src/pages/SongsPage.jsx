@@ -1,13 +1,11 @@
-import { CheckCircle2, ChevronLeft, ChevronRight, Hand, Music, Music4, Play, RotateCcw, Mic, Timer, Trophy } from 'lucide-react'
+import { CheckCircle2, ChevronLeft, ChevronRight, Music, Music4, Play, RotateCcw, Mic, Timer, Trophy } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { api } from '../api'
 import { CARD_COLORS } from '../fun'
-import { TENSES, gameStats, nextSong, stars } from '../lyrics'
-import LevelCard from './LevelCard'
+import { TENSES, gameStats, stars } from '../lyrics'
 import Loading from './Loading'
-import Mascot from './Mascot'
 import Stars from './Stars'
 
 const PAGE_SIZE = 20
@@ -22,9 +20,10 @@ export default function SongsPage() {
   const [params, setParams] = useSearchParams()
   const category = params.get('kategori') ?? '' // '' = semua kategori
   const tense = params.get('tense') ?? '' // '' = semua tense
+  const q = (params.get('q') ?? '').trim().toLowerCase() // from the search box in the top bar
   // change some of kategori / tense / page; empty values (and page 1) are left out of the URL
   const goTo = (patch) => {
-    const next = { kategori: category, tense, page: 1, ...patch }
+    const next = { q: params.get('q'), kategori: category, tense, page: 1, ...patch }
     setParams(Object.fromEntries(Object.entries(next).filter(([k, v]) => v && !(k === 'page' && v === 1)).map(([k, v]) => [k, String(v)])))
   }
 
@@ -36,11 +35,12 @@ export default function SongsPage() {
   if (!songs) return <Loading text="Memuat lagu..." />
 
   const stats = gameStats(songs)
-  const next = nextSong(songs)
   const inCategory = (s, c) => s.category.split(',').includes(c) // a song can have several, comma-separated
   const categories = [...new Set(songs.flatMap((s) => s.category.split(',')))].sort()
   const tenses = Object.keys(TENSES).filter((t) => songs.some((s) => s.tenses.includes(t))) // in TENSES order
-  const inCategoryShown = category ? songs.filter((s) => inCategory(s, category)) : songs
+  const matches = (s) => [s.title, s.artist, ...s.tenses.map((t) => TENSES[t]?.label ?? t)].some((x) => x.toLowerCase().includes(q))
+  const searched = q ? songs.filter(matches) : songs
+  const inCategoryShown = category ? searched.filter((s) => inCategory(s, category)) : searched
   const shown = tense ? inCategoryShown.filter((s) => s.tenses.includes(tense)) : inCategoryShown
   const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
   const page = Math.min(Math.max(1, Number(params.get('page')) || 1), pageCount)
@@ -53,38 +53,15 @@ export default function SongsPage() {
 
   return (
     <>
-      <section className="hero">
-        <div className="hero-text">
-          <h1>Hai, <span className="highlight">{me.fullName}</span>! <Hand className="title-icon wave" /></h1>
-          <Mascot message={
-            stats.solved === 0 ? 'Pilih lagu, dengarkan, lalu tebak kata yang hilang!'
-              : next ? `Kamu sudah benar ${stats.solved} soal. Ayo lanjut!`
-                : 'Semua lagu sudah tamat! Kamu juara!'
-          } />
-          {next && (
-            <Link to={`/songs/${next.id}`} className="next-up">
-              <img src={`https://i.ytimg.com/vi/${next.youtubeId}/mqdefault.jpg`} alt="" />
-              <span>
-                <span className="label">{next.correctBlanks > 0 ? 'Lanjutkan belajar' : 'Coba lagu ini'}</span>
-                <b>{next.title}</b>
-                <span className="label">{next.correctBlanks}/{next.totalBlanks} soal benar</span>
-              </span>
-              <span className="go" aria-hidden><Play size={22} fill="currentColor" /></span>
-            </Link>
-          )}
-        </div>
-        <LevelCard points={stats.points} />
-      </section>
-
       <div className="section-head">
-        <h2><Music className="title-icon" /> Semua Lagu</h2>
+        <h1><Music className="title-icon" /> {q ? <>Hasil untuk &ldquo;{params.get('q').trim()}&rdquo;</> : 'Daftar Lagu'}</h1>
         <span className="small muted">{stats.songsDone} dari {songs.length} lagu tamat</span>
       </div>
       {categories.length > 1 && (
         <div className="class-bar" role="tablist" aria-label="Filter kategori lagu">
           {['', ...categories].map((c) => (
             <button key={c} type="button" role="tab" aria-selected={c === category} className={`filter-chip ${c === category ? 'active' : ''}`} onClick={() => goTo({ kategori: c })}>
-              {c || 'Semua'} <b>{c ? songs.filter((s) => inCategory(s, c)).length : songs.length}</b>
+              {c || 'Semua'} <b>{c ? searched.filter((s) => inCategory(s, c)).length : searched.length}</b>
             </button>
           ))}
         </div>
@@ -101,7 +78,7 @@ export default function SongsPage() {
       {songs.length === 0 ? (
         <div className="card empty"><Music4 className="empty-icon" />Belum ada lagu. Minta gurumu menambahkan lagu ya!</div>
       ) : shown.length === 0 ? (
-        <div className="card empty"><Music4 className="empty-icon" />Belum ada lagu dengan filter ini. <button type="button" className="btn tiny" onClick={() => goTo({ kategori: '', tense: '' })}>Hapus filter</button></div>
+        <div className="card empty"><Music4 className="empty-icon" />Belum ada lagu dengan filter ini. <button type="button" className="btn tiny" onClick={() => goTo({ q: '', kategori: '', tense: '' })}>Hapus filter</button></div>
       ) : (
         <>
         <div className="song-grid">

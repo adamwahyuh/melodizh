@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ACHIEVEMENTS, TIERS, blankToAsk, currentLineIndex, formatMs, gameStats, levelFor, nextSong, shuffle, songDone, songShelves, splitLine, stars } from './lyrics.js'
+import { ACHIEVEMENTS, TIERS, blankToAsk, currentLineIndex, formatMs, gameStats, levelFor, nextSong, shuffle, songDone, songShelves, splitLine, stars, TRIVIA, triviaOfDay } from './lyrics.js'
 import { ACHIEVEMENT_ICONS } from './achievementIcons.js'
 
 test('splitLine keeps punctuation outside the blank', () => {
@@ -100,4 +100,11 @@ test('songDone needs every blank answered and the last line sung', () => {
   assert.equal(songDone(song, 99999, {}), false) // skipped a question
   assert.equal(songDone([{ startTimeMs: 0, text: 'Hi', blank: null }], 1999, {}), false) // short line: at least 2s
   assert.equal(songDone([], 99999, {}), false)
+})
+
+test('triviaOfDay stays the same all day and changes the next day', () => {
+  const morning = new Date(2026, 9, 24, 7), night = new Date(2026, 9, 24, 23, 59)
+  assert.equal(triviaOfDay(morning), triviaOfDay(night))
+  assert.notEqual(triviaOfDay(morning), triviaOfDay(new Date(2026, 9, 25, 7)))
+  assert.ok(TRIVIA.includes(triviaOfDay(morning)))
 })
