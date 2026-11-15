@@ -41,7 +41,9 @@ public static class SqliteImport
         await Exec(pg, "TRUNCATE " + string.Join(", ", Tables.Select(Quote)) + " RESTART IDENTITY CASCADE", tx);
         foreach (var table in Tables)
         {
-            var columns = await Columns(pg, table);
+            // an older SQLite file may lack newer columns (e.g. Songs.DeletedAt): those get their Postgres default / null
+            var have = await SqliteColumns(sqlite, table);
+            var columns = (await Columns(pg, table)).Where(c => have.Contains(c.Name)).ToList();
             var copied = 0;
             using (var read = sqlite.CreateCommand())
             {
@@ -62,6 +64,15 @@ public static class SqliteImport
                 await Exec(pg, $"SELECT setval(pg_get_serial_sequence('{Quote(table)}', '{c.Name}'), COALESCE(MAX({Quote(c.Name)}), 1), MAX({Quote(c.Name)}) IS NOT NULL) FROM {Quote(table)}", tx);
             Console.WriteLine($"{table}: {copied}");
         }
+        // as the BackfillSongCompletions migration did for SQLite: songs with every blank answered count as finished
+        await Exec(pg, """
+            INSERT INTO "SongCompletions" ("UserId", "SongId", "CompletedAt")
+            SELECT a."UserId", l."SongId", MAX(a."CreatedAt")
+            FROM "Attempts" a JOIN "Blanks" b ON b."Id" = a."BlankId" JOIN "LyricLines" l ON l."Id" = b."LyricLineId"
+            GROUP BY a."UserId", l."SongId"
+            HAVING COUNT(DISTINCT a."BlankId") = (SELECT COUNT(*) FROM "Blanks" b2 JOIN "LyricLines" l2 ON l2."Id" = b2."LyricLineId" WHERE l2."SongId" = l."SongId")
+            ON CONFLICT DO NOTHING
+            """, tx);
         await tx.CommitAsync();
         Console.WriteLine("Import done.");
     }
@@ -110,6 +121,16 @@ public static class SqliteImport
         var list = new List<Column>();
         while (await r.ReadAsync()) list.Add(new Column(r.GetString(0), r.GetString(1), r.GetBoolean(2)));
         return list;
+    }
+
+    static async Task<HashSet<string>> SqliteColumns(SqliteConnection sqlite, string table)
+    {
+        using var cmd = sqlite.CreateCommand();
+        cmd.CommandText = $"SELECT name FROM pragma_table_info('{table}')";
+        await using var r = await cmd.ExecuteReaderAsync();
+        var set = new HashSet<string>();
+        while (await r.ReadAsync()) set.Add(r.GetString(0));
+        return set;
     }
 
     static async Task<List<string>> Strings(NpgsqlConnection pg, string sql)

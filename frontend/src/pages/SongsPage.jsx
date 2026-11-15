@@ -25,6 +25,7 @@ export default function SongsPage() {
   const [params, setParams] = useSearchParams()
   const category = params.get('kategori') ?? '' // '' = semua kategori
   const tense = params.get('tense') ?? '' // '' = semua tense
+  const order = params.get('urut') ?? '' // '' = judul A-Z (the server's order), 'terbaru' | 'terlama'
   const artist = params.get('penyanyi') ?? ''
   const qRaw = params.get('q') ?? '' // title search, also set by the search box in the top bar
   const q = qRaw.trim().toLowerCase()
@@ -60,7 +61,9 @@ export default function SongsPage() {
   const artists = [...new Set(songs.map((s) => s.artist))].sort((a, b) => a.localeCompare(b))
   const searched = songs.filter((s) => (!q || s.title.toLowerCase().includes(q)) && (!artist || s.artist.toLowerCase().includes(artist.trim().toLowerCase())))
   const inCategoryShown = category ? searched.filter((s) => inCategory(s, category)) : searched
-  const shown = tense ? inCategoryShown.filter((s) => s.tenses.includes(tense)) : inCategoryShown
+  const filtered = tense ? inCategoryShown.filter((s) => s.tenses.includes(tense)) : inCategoryShown
+  // shortcut: songs have no created date, so "newest" = highest id (ids only grow); add Song.CreatedAt if real dates are needed
+  const shown = order ? filtered.toSorted((a, b) => (order === 'terbaru' ? b.id - a.id : a.id - b.id)) : filtered
   const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
   const page = Math.min(Math.max(1, Number(params.get('page')) || 1), pageCount)
   const first = (page - 1) * PAGE_SIZE
@@ -99,6 +102,14 @@ export default function SongsPage() {
           <select value={tense} onChange={(e) => goTo({ tense: e.target.value })}>
             <option value="">Semua tense ({inCategoryShown.length})</option>
             {tenses.map((t) => <option key={t} value={t}>{TENSES[t].label} ({inCategoryShown.filter((s) => s.tenses.includes(t)).length})</option>)}
+          </select>
+        </label>
+        <label className="song-filter">
+          <span>Urutkan</span>
+          <select value={order} onChange={(e) => goTo({ urut: e.target.value })}>
+            <option value="">Judul A–Z</option>
+            <option value="terbaru">Terbaru</option>
+            <option value="terlama">Terlama</option>
           </select>
         </label>
       </div>

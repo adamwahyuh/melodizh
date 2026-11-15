@@ -3,6 +3,7 @@ using Melodizh.Api.Controllers;
 using Melodizh.Api.Data;
 using Melodizh.Api.Routes;
 using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.HttpOverrides;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +36,6 @@ if (config.CorsOrigins.Length > 0)
     builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(config.CorsOrigins).AllowAnyHeader().AllowAnyMethod()));
 // Flood protection: every API request counts against its user (logged in) or its IP (not logged in), per minute.
 // Per user rather than per IP for logged-in requests, since a whole class at school shares one IP.
-// shortcut: behind a reverse proxy every request has the proxy's IP; add UseForwardedHeaders before going live there.
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests; // the error handler turns it into an ApiResponse
@@ -62,6 +62,8 @@ if (args is ["import-sqlite", var sqlitePath])
     return;
 }
 await app.InitDatabase();
+// behind nginx: take the client's IP (rate limiter) and scheme from X-Forwarded-*; only trusted from loopback (the default)
+app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto });
 app.UseApiErrorHandler();
 if (config.CorsOrigins.Length > 0) app.UseCors();
 // explicit, so 401/403 from auth pass through the error handler (the implicit ones would run before it)
