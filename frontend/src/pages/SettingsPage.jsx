@@ -1,4 +1,5 @@
 import { ArrowLeft, Ban, Check, ChevronDown, KeyRound, Music, PartyPopper, Rocket, Save, Settings, Sparkles, Star, UserRound } from 'lucide-react'
+import { classLabel } from '../lyrics'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
@@ -52,7 +53,7 @@ export function ProfileForm({ me, setup = false }) {
         </motion.span>
         <b className="id-name">{form.fullName.trim() || 'Namamu'}</b>
         <MoodBadge mood={form.mood} />
-        {me.className && <span className="small muted">Kelas {me.className}</span>}
+        {me.className && <span className="small muted">{classLabel(me.className)}</span>}
       </aside>
 
       <div className="editor-fields">

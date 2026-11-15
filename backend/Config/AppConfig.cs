@@ -2,7 +2,7 @@ namespace Melodizh.Api.Config;
 
 // Settings from backend/.env (see .env.example). Real environment variables win over the file,
 // and every key has a default, so the app also runs without a .env.
-public record AppConfig(string AppName, string Host, int Port, string DbPath, int TokenDays, bool? Swagger, string[] CorsOrigins) // Swagger null = only in Development
+public record AppConfig(string AppName, string Host, int Port, string DbConnection, string SongsDir, int TokenDays, bool? Swagger, string[] CorsOrigins) // Swagger null = only in Development
 {
     public string Url => $"http://{Host}:{Port}";
 
@@ -10,7 +10,8 @@ public record AppConfig(string AppName, string Host, int Port, string DbPath, in
         AppName: c["APP_NAME"] ?? "Melodizh",
         Host: c["HOST"] ?? "localhost",
         Port: int.TryParse(c["PORT"], out var port) ? port : 5148,
-        DbPath: c["DB_PATH"] ?? "melodizh.db",
+        DbConnection: c["DB_CONNECTION"] ?? "Host=localhost;Port=5432;Database=melodizh;Username=postgres;Password=postgres",
+        SongsDir: c["SONGS_DIR"] ?? Path.Combine("Data", "songs"),
         TokenDays: int.TryParse(c["TOKEN_DAYS"], out var days) ? days : 30,
         Swagger: bool.TryParse(c["SWAGGER"], out var swagger) ? swagger : null,
         CorsOrigins: (c["CORS_ORIGINS"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));

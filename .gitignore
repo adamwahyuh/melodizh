@@ -1,5 +1,8 @@
+.DS_Store 
 node_modules/
 dist/
 CLAUDE.md
 # local settings (commit the .env.example files instead)
 .env
+ss
+docs

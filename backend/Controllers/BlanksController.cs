@@ -14,7 +14,8 @@ public static class BlanksController
     public static async Task<IResult> Answer(int id, AnswerRequest req, AppDb db, ClaimsPrincipal user)
     {
         var blank = await db.Blanks.FindAsync(id);
-        if (blank is null) return NotFound("Soal tidak ditemukan.");
+        // the Songs query filter hides deleted songs, so their blanks can't be answered any more
+        if (blank is null || !await db.Songs.AnyAsync(s => s.Lines.Any(l => l.Id == blank.LyricLineId))) return NotFound("Soal tidak ditemukan.");
         var given = req.Answer?.Trim() ?? "";
         if (given.Length is 0 or > 100) return Error("Jawaban tidak valid.");
 

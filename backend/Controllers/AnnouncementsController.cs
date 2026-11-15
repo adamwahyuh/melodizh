@@ -24,7 +24,7 @@ public static class AnnouncementsController
                     Target = students.Count(u => a.AllClasses || a.Classrooms.Any(c => c.Id == u.ClassroomId)),
                 })
                 .ToListAsync();
-            return Ok(all.Select(a => new AnnouncementItem(a.Id, a.Title, a.Body, a.Author, Utc(a.CreatedAt), a.Classes, null, a.Seen, a.Target)).ToList());
+            return Ok(all.Select(a => new AnnouncementItem(a.Id, a.Title, a.Body, a.Author, a.CreatedAt, a.Classes, null, a.Seen, a.Target)).ToList());
         }
 
         var classId = await db.Users.Where(u => u.Id == uid).Select(u => u.ClassroomId).FirstOrDefaultAsync();
@@ -40,8 +40,8 @@ public static class AnnouncementsController
         if (!peek)
             foreach (var a in mine)
                 await db.Database.ExecuteSqlInterpolatedAsync(
-                    $"INSERT INTO AnnouncementViews (AnnouncementId, UserId, LastSeenAt) VALUES ({a.Id}, {uid}, {now}) ON CONFLICT (AnnouncementId, UserId) DO UPDATE SET LastSeenAt = excluded.LastSeenAt");
-        return Ok(mine.Select(a => new AnnouncementItem(a.Id, a.Title, a.Body, a.Author, Utc(a.CreatedAt), a.Classes, !a.Seen, null, null)).ToList());
+                    $"INSERT INTO \"AnnouncementViews\" (\"AnnouncementId\", \"UserId\", \"LastSeenAt\") VALUES ({a.Id}, {uid}, {now}) ON CONFLICT (\"AnnouncementId\", \"UserId\") DO UPDATE SET \"LastSeenAt\" = excluded.\"LastSeenAt\"");
+        return Ok(mine.Select(a => new AnnouncementItem(a.Id, a.Title, a.Body, a.Author, a.CreatedAt, a.Classes, !a.Seen, null, null)).ToList());
     }
 
     public static async Task<IResult> Create(AnnouncementRequest req, AppDb db, ClaimsPrincipal user)
@@ -80,13 +80,10 @@ public static class AnnouncementsController
             })
             .ToListAsync();
         return Ok(rows.OrderByDescending(r => r.SeenAt).ThenBy(r => r.FullName)
-            .Select(r => new AnnouncementViewer(r.Id, r.FullName, r.Avatar, r.ClassName, r.SeenAt is { } s ? Utc(s) : null)).ToList());
+            .Select(r => new AnnouncementViewer(r.Id, r.FullName, r.Avatar, r.ClassName, r.SeenAt)).ToList());
     }
 
     // Announcements meant for a student in this class (no class = only the "all classes" ones).
     internal static IQueryable<Announcement> Visible(AppDb db, int? classId) =>
         db.Announcements.Where(a => a.AllClasses || a.Classrooms.Any(c => c.Id == classId));
-
-    // SQLite hands DateTime back without a kind; they are stored as UTC, so say so (the JSON gets a "Z").
-    static DateTime Utc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);
 }

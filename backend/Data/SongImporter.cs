@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Melodizh.Api.Config;
 using Microsoft.EntityFrameworkCore;
 
 namespace Melodizh.Api.Data;
@@ -10,9 +11,9 @@ namespace Melodizh.Api.Data;
 // updates lines/blanks in place, so kids' existing attempts survive edits to timings or lyrics.
 public static class SongImporter
 {
-    record SongFile(string Title, string Artist, string YoutubeId, string? Category, List<LineFile> Lines);
-    record LineFile(int T, string Text, BlankFile? Blank);
-    record BlankFile(int Word, int? At, string Answer, Tense Tense, List<string> Options);
+    internal record SongFile(string Title, string Artist, string YoutubeId, string? Category, List<LineFile> Lines);
+    internal record LineFile(int T, string Text, BlankFile? Blank);
+    internal record BlankFile(int Word, int? At, string Answer, Tense Tense, List<string> Options);
 
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -31,10 +32,20 @@ public static class SongImporter
         return string.Join(' ', words);
     }
 
-    public static string SongsDir(string contentRoot) => Path.Combine(contentRoot, "Data", "songs");
+    // SONGS_DIR (default Data/songs), relative to the backend folder; on a server, point it at persistent storage
+    public static string SongsDir(IWebHostEnvironment env, AppConfig config) => Path.Combine(env.ContentRootPath, config.SongsDir);
+
+    // Song files are written the way people write them by hand: indented, camelCase, no "blank": null.
+    static readonly JsonSerializerOptions WriteJson = new(Json)
+    {
+        WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    internal static Task Write(string path, SongFile song) => File.WriteAllTextAsync(path, JsonSerializer.Serialize(song, WriteJson) + "\n");
 
     public static async Task ImportAll(AppDb db, string dir)
     {
+        Directory.CreateDirectory(dir);
         foreach (var path in Directory.GetFiles(dir, "*.json")) await Import(db, path);
     }
 
@@ -45,7 +56,7 @@ public static class SongImporter
         Validate(f, path);
 
         var slug = Path.GetFileNameWithoutExtension(path);
-        var song = await db.Songs.Include(s => s.Lines).ThenInclude(l => l.Blank).FirstOrDefaultAsync(s => s.Slug == slug);
+        var song = await db.Songs.IgnoreQueryFilters().Include(s => s.Lines).ThenInclude(l => l.Blank).FirstOrDefaultAsync(s => s.Slug == slug);
         if (song is null) db.Songs.Add(song = new Song { Slug = slug });
         song.Title = f.Title;
         song.Artist = f.Artist;
@@ -98,6 +109,19 @@ public static class SongImporter
             if (!b.Options.Contains(b.Answer) || b.Options.Count < 2)
                 throw new InvalidDataException($"{path}: options for \"{b.Answer}\" need 2+ choices including the answer");
         }
+    }
+
+    // Rewrites only title, artist and category in the song's JSON file, keeping everything else.
+    public static async Task WriteDetails(string path, string title, string artist, string? category)
+    {
+        var root = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        root["title"] = title;
+        root["artist"] = artist;
+        root["category"] = category;
+        await File.WriteAllTextAsync(path, root.ToJsonString(new JsonSerializerOptions
+        {
+            WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        }) + "\n");
     }
 
     // Rewrites only the line "t" and blank "at" values in the song's JSON file, keeping everything else.

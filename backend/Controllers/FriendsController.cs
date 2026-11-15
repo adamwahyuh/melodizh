@@ -33,7 +33,7 @@ public static class FriendsController
         var term = q?.Trim() ?? "";
         if (term.Length is < 2 or > 60) return Error("Ketik minimal 2 huruf nama temanmu.");
         var pattern = "%" + term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
-        var found = await Project(db, Students(db).Where(u => u.Id != uid && EF.Functions.Like(u.FullName, pattern, "\\"))
+        var found = await Project(db, Students(db).Where(u => u.Id != uid && EF.Functions.ILike(u.FullName, pattern, "\\"))
             .OrderBy(u => u.FullName).Take(20)).ToListAsync();
         var ids = found.Select(u => u.Id).ToList();
         var links = await db.Friendships

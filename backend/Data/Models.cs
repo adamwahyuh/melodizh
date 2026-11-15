@@ -73,6 +73,7 @@ public class Song
     public string Title { get; set; } = "";
     public string Artist { get; set; } = "";
     public string YoutubeId { get; set; } = "";
+    public DateTime? DeletedAt { get; set; } // soft delete: hidden everywhere (AppDb query filter), kids' attempts and points stay
     public string Category { get; set; } = ""; // comma-separated, e.g. "Pop,Movie" (tidied by SongImporter); students filter the song list by it
     public List<LyricLine> Lines { get; set; } = [];
 }

@@ -1,8 +1,9 @@
-import { Check, Pencil, Plus, Trash2, UserPlus, Users, X } from 'lucide-react'
+import { Check, Copy, Dices, Pencil, Plus, Trash2, UserPlus, Users, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { api } from '../api'
+import { makePassword } from '../lyrics'
 import Avatar from './Avatar'
 import Loading from './Loading'
 
@@ -184,7 +185,7 @@ function AddStudentForm({ classes, defaultClassId, onCreated }) {
     try {
       await api('/students', { body: { ...form, classId } })
       // show the credentials once so the teacher can hand them to the kid
-      setMessage({ text: <>Akun <b>{form.fullName}</b> dibuat. Username: <code>{form.username}</code> · Password: <code>{form.password}</code></> })
+      setMessage({ created: form })
       setForm(empty)
       onCreated()
     } catch (err) {
@@ -204,11 +205,43 @@ function AddStudentForm({ classes, defaultClassId, onCreated }) {
         <span className="small muted">Tanpa spasi, mis. budi.s</span>
       </label>
       {/* plain text on purpose: the teacher reads it out / writes it down for the kid */}
-      <label>Password<input value={form.password} onChange={set('password')} minLength={4} required autoComplete="off" /></label>
+      <label>
+        Password
+        <span className="password-row">
+          <input value={form.password} onChange={set('password')} minLength={4} required autoComplete="off" />
+          <button type="button" className="btn tiny" onClick={() => setForm({ ...form, password: makePassword() })}><Dices size={16} /> Buatkan</button>
+        </span>
+      </label>
       <label>Kelas<ClassSelect classes={classes} value={classId} onChange={setClassId} /></label>
       <button className="btn primary" disabled={busy}><UserPlus size={18} /> {busy ? 'Menyimpan...' : 'Buat akun'}</button>
-      {message && <p className={message.error ? 'error' : 'success'} role="status">{message.text}</p>}
+      {message?.created && <CreatedAccount account={message.created} />}
+      {message?.error && <p className="error" role="status">{message.text}</p>}
     </form>
+  )
+}
+
+// The new login, shown once with copy buttons so the teacher can paste it into a chat or a note for the kid.
+function CreatedAccount({ account }) {
+  const [copied, setCopied] = useState(null) // which button just copied
+  const copy = (key, text) => navigator.clipboard.writeText(text).then(() => setCopied(key), () => setCopied('fail'))
+  const all = `Nama: ${account.fullName}\nUsername: ${account.username}\nPassword: ${account.password}\nMasuk di: ${location.origin}/login`
+  const copyButton = (k, text, label) => (
+    <button type="button" className="btn tiny ghost" onClick={() => copy(k, text)} aria-label={label}>
+      {copied === k ? <Check size={16} /> : <Copy size={16} />}
+    </button>
+  )
+  return (
+    <div className="created-account" role="status">
+      <p>Akun <b>{account.fullName}</b> dibuat.</p>
+      <dl>
+        <dt>Username</dt><dd><code>{account.username}</code>{copyButton('user', account.username, 'Salin username')}</dd>
+        <dt>Password</dt><dd><code>{account.password}</code>{copyButton('pass', account.password, 'Salin password')}</dd>
+      </dl>
+      <button type="button" className="btn tiny" onClick={() => copy('all', all)}>
+        {copied === 'all' ? <><Check size={16} /> Tersalin</> : <><Copy size={16} /> Salin semua</>}
+      </button>
+      {copied === 'fail' && <span className="small error">Gagal menyalin, salin manual ya.</span>}
+    </div>
   )
 }
 

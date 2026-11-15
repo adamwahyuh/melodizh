@@ -11,9 +11,12 @@ public static class ApiRoutes
     public static void MapApiRoutes(this WebApplication app)
     {
         // username + password; kids don't have email and can't register themselves
-        var auth = app.MapGroup("/api/auth").WithTags("Auth").Returns<object>(400, 401, 403);
+        var auth = app.MapGroup("/api/auth").WithTags("Auth").Returns<object>(400, 401);
         auth.MapPost("/login", AuthController.Login).Returns<TokenResponse>();
         auth.MapPost("/teacher/login", AuthController.TeacherLogin).Returns<TokenResponse>();
+
+        // WebSocket; it checks the token itself (sent as the first message), so the route is anonymous
+        app.Map("/api/live", LiveController.Connect).ExcludeFromDescription();
 
         var api = app.MapGroup("/api").RequireAuthorization().Returns<object>(400, 401, 404);
         api.MapGet("/me", MeController.Me).WithTags("Me").Returns<MeResponse>();
@@ -40,7 +43,12 @@ public static class ApiRoutes
         api.MapGet("/announcements", AnnouncementsController.List).WithTags("Announcements").Returns<List<AnnouncementItem>>();
 
         var teacher = api.MapGroup("").RequireAuthorization(Http.TeacherRole).Returns<object>(403);
+        teacher.MapPost("/songs", SongsController.Create).WithTags("Songs").Returns<CreatedSongResponse>().Returns<object>(409, 502, 503, 504);
+        teacher.MapPut("/songs/{id:int}", SongsController.Update).WithTags("Songs").Returns<object>(409);
+        teacher.MapDelete("/songs/{id:int}", SongsController.Delete).WithTags("Songs").Returns<object>();
         teacher.MapPut("/songs/{id:int}/timings", SongsController.SaveTimings).WithTags("Songs").Returns<object>();
+        teacher.MapGet("/maintenance/completions", MaintenanceController.Completions).WithTags("Maintenance").Returns<List<StuckCompletion>>();
+        teacher.MapPost("/maintenance/completions/fix", MaintenanceController.FixCompletions).WithTags("Maintenance").Returns<FixedCompletions>();
         teacher.MapGet("/classes", ClassesController.List).WithTags("Classes").Returns<List<ClassResponse>>();
         teacher.MapPost("/classes", ClassesController.Create).WithTags("Classes").Returns<ClassResponse>();
         teacher.MapPut("/classes/{id:int}", ClassesController.Rename).WithTags("Classes").Returns<object>();

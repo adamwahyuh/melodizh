@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
       host: env.HOST || 'localhost',
       port: Number(env.PORT) || 5173,
       // only used while VITE_API_BASE_URL is a path like /api
-      proxy: { '/api': env.API_PROXY_TARGET || 'http://localhost:5148' },
+      proxy: { '/api': { target: env.API_PROXY_TARGET || 'http://localhost:5148', ws: true } }, // ws: the /api/live socket
     },
   }
 })

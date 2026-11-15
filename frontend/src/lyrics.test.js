@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ACHIEVEMENTS, TIERS, blankToAsk, currentLineIndex, formatMs, gameStats, levelFor, nextSong, shuffle, songDone, songShelves, splitLine, stars, TRIVIA, triviaOfDay } from './lyrics.js'
+import { ACHIEVEMENTS, TIERS, blankToAsk, currentLineIndex, formatMs, gameStats, levelFor, nextSong, shuffle, songDone, songShelves, splitLine, stars, TRIVIA, triviaOfDay, songFromVideo, youtubeId, categoryFromGenre, classLabel, makePassword } from './lyrics.js'
 import { ACHIEVEMENT_ICONS } from './achievementIcons.js'
 
 test('splitLine keeps punctuation outside the blank', () => {
@@ -107,4 +107,38 @@ test('triviaOfDay stays the same all day and changes the next day', () => {
   assert.equal(triviaOfDay(morning), triviaOfDay(night))
   assert.notEqual(triviaOfDay(morning), triviaOfDay(new Date(2026, 9, 25, 7)))
   assert.ok(TRIVIA.includes(triviaOfDay(morning)))
+})
+
+test('youtubeId reads links and bare ids', () => {
+  assert.equal(youtubeId('https://www.youtube.com/watch?v=nfWlot6h_JM&t=3'), 'nfWlot6h_JM')
+  assert.equal(youtubeId('https://youtu.be/nfWlot6h_JM'), 'nfWlot6h_JM')
+  assert.equal(youtubeId('nfWlot6h_JM'), 'nfWlot6h_JM')
+  assert.equal(youtubeId('https://www.youtube.com/watch?v=nfW'), null)
+})
+
+test('songFromVideo guesses title and artist', () => {
+  assert.deepEqual(songFromVideo({ title: 'Taylor Swift - Shake It Off', author_name: 'Taylor Swift' }), { artist: 'Taylor Swift', title: 'Shake It Off' })
+  assert.deepEqual(songFromVideo({ title: 'Adele – Hello (Official Music Video)', author_name: 'AdeleVEVO' }), { artist: 'Adele', title: 'Hello' })
+  assert.deepEqual(songFromVideo({ title: 'Let It Go [Lyrics]', author_name: 'DisneyMusicVEVO' }), { artist: 'DisneyMusic', title: 'Let It Go' })
+  assert.deepEqual(songFromVideo({ title: 'Perfect', author_name: 'Ed Sheeran - Topic' }), { artist: 'Ed Sheeran', title: 'Perfect' })
+})
+
+test('categoryFromGenre maps iTunes genres to our categories', () => {
+  assert.equal(categoryFromGenre("Children's Music"), 'Lagu Anak')
+  assert.equal(categoryFromGenre('Musicals'), 'Movie')
+  assert.equal(categoryFromGenre('Pop'), 'Pop')
+  assert.equal(categoryFromGenre(undefined), '')
+})
+
+test('classLabel adds "Kelas" only once', () => {
+  assert.equal(classLabel('3A'), 'Kelas 3A')
+  assert.equal(classLabel('Kelas 1'), 'Kelas 1')
+  assert.equal(classLabel('kelas 2'), 'kelas 2')
+  assert.equal(classLabel('Kelasku'), 'Kelas Kelasku')
+})
+
+test('makePassword is 8 easy-to-read characters and differs each time', () => {
+  const a = makePassword()
+  assert.match(a, /^[a-hj-km-np-z2-9]{8}$/)
+  assert.notEqual(a, makePassword())
 })

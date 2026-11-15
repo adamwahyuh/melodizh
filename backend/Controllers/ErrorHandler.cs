@@ -33,6 +33,7 @@ public static class ErrorHandler
             403 => "Kamu tidak punya akses ke sini.",
             404 => "Data tidak ditemukan.",
             405 => "Metode tidak didukung.",
+            429 => "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi ya.",
             _ => "Terjadi kesalahan.",
         }));
     }

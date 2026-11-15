@@ -237,3 +237,28 @@ export const TRIVIA = [
 
 export const triviaOfDay = (date = new Date()) =>
   TRIVIA[Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000) % TRIVIA.length]
+
+// same rule as the server's SongGenerator.YoutubeId: a bare id or any youtube.com / youtu.be link
+export const youtubeId = (input) =>
+  /^(?:(?:https?:\/\/)?(?:(?:www\.|m\.|music\.)?youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/))?([A-Za-z0-9_-]{11})(?:$|[?&#/])/.exec(input.trim())?.[1] ?? null
+
+// Guess title and artist from YouTube's oEmbed { title, author_name }: "Artist - Title (Official Video)" or the channel name.
+export function songFromVideo({ title = '', author_name: channel = '' }) {
+  const clean = (s) => s.replace(/\s*[([][^)\]]*(official|video|lyric|audio|visuali[sz]er|mv|hd|4k|remaster)[^)\]]*[)\]]/gi, '').replace(/\s+/g, ' ').trim()
+  const parts = title.split(/\s+[-–—|]\s+/)
+  if (parts.length >= 2) return { artist: clean(parts[0]), title: clean(parts.slice(1).join(' - ')) }
+  return { artist: channel.replace(/\s*-\s*Topic$|VEVO$/i, '').trim(), title: clean(title) }
+}
+
+// iTunes primaryGenreName -> the category names the songs already use; other genres are kept as they are
+const GENRE_CATEGORY = { "Children's Music": 'Lagu Anak', Classical: 'Lagu Klasik', Soundtrack: 'Movie', Musicals: 'Movie' }
+export const categoryFromGenre = (genre = '') => GENRE_CATEGORY[genre] ?? genre
+
+// "3" -> "Kelas 3", but a class already named "Kelas 3" stays as it is
+export const classLabel = (name) => (/^kelas\b/i.test(name.trim()) ? name.trim() : `Kelas ${name.trim()}`)
+
+// Student passwords: lowercase letters and digits without look-alikes (0/o, 1/l/i), easy for a kid to type.
+// 31^8 ≈ 8.5e11 options, since the login has no lockout.
+const PASSWORD_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789'
+export const makePassword = (length = 8) =>
+  Array.from(crypto.getRandomValues(new Uint32Array(length)), (n) => PASSWORD_CHARS[n % PASSWORD_CHARS.length]).join('')

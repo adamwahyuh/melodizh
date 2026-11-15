@@ -3,7 +3,7 @@
 Aplikasi belajar tenses bahasa Inggris lewat lagu untuk anak-anak.
 Lagu diputar dari YouTube, berhenti di baris yang punya kata kosong, anak memilih jawaban, progres tersimpan per akun.
 
-- `backend/`: ASP.NET Core (.NET 10) + EF Core + SQLite + Identity (login pakai bearer token)
+- `backend/`: ASP.NET Core (.NET 10) + EF Core + PostgreSQL + Identity (login pakai bearer token)
 - `frontend/`: React + Vite + React Router
 
 Daftar lengkap fitur ada di [list-feature.md](list-feature.md).
@@ -23,6 +23,14 @@ Boleh lebih dari satu guru. Seed hanya membuat akun yang belum ada; password gur
 - **Murid** masuk di `/login`. Murid **tidak bisa mendaftar sendiri**; akunnya dibuat oleh guru.
 
 ## Menambah lagu
+
+Cara termudah: login sebagai guru, buka **Daftar Lagu**, klik **Tambah lagu**, lalu isi judul, penyanyi, link video YouTube, dan kategori.
+Server mengambil lirik dari teks (captions) bahasa Inggris video itu, memilih kata kerja untuk soal beserta tense dan pilihan jawabannya,
+lalu menyimpannya sebagai file `<judul>.json` di folder lagu (`SONGS_DIR`, default `backend/Data/songs/`). Lagu langsung bisa dimainkan, tanpa restart.
+Soal yang tidak punya waktu per kata muncul di awal barisnya; rapikan dengan **Atur waktu lirik** kalau perlu.
+Server perlu `yt-dlp` dan `node` (dipakai yt-dlp untuk YouTube) di PATH.
+
+Lagu juga bisa ditulis manual:
 
 1. Buat file baru `backend/Data/songs/<nama-lagu>.json`:
 
@@ -53,16 +61,6 @@ Boleh lebih dari satu guru. Seed hanya membuat akun yang belum ada; password gur
    Waktu langsung tersimpan ke file JSON-nya.
 
 Mengedit file lagu (lirik/jawaban/waktu) aman: progres anak tidak hilang selama baris yang punya kata kosong tidak dihapus.
-
-### Draf lagu (misalnya lagu Taylor Swift)
-
-`backend/Data/drafts/` berisi draf lagu (judul, video YouTube, kategori, tanpa lirik). Satu perintah mengubah semua draf menjadi lagu siap main (perlu `yt-dlp`):
-
-```bash
-node scripts/fill-draft.mjs backend/Data/drafts/*.json
-```
-
-Script mengambil lirik dari teks (captions) video YouTube, memilih kata kerja untuk soal beserta tense dan pilihan jawabannya (`scripts/blanks.mjs`), lalu menulis hasilnya ke `backend/Data/songs/`. Restart backend sesudahnya. Soal yang tidak punya waktu per kata muncul di awal barisnya; rapikan dengan "Atur waktu lirik" kalau perlu. Tes logikanya: `node --test scripts/blanks.test.mjs`.
 
 ## Test
 

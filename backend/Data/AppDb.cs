@@ -18,13 +18,16 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);
+        // case-insensitive text for class names ("Kelas 1A" == "kelas 1a"), as SQLite's NOCASE did
+        b.HasCollation("case_insensitive", locale: "und-u-ks-level2", provider: "icu", deterministic: false);
         b.Entity<Song>().HasIndex(x => x.Slug).IsUnique();
+        b.Entity<Song>().HasQueryFilter(x => x.DeletedAt == null); // IgnoreQueryFilters() to see deleted songs too
         b.Entity<Blank>().Property(x => x.Tense).HasConversion<string>();
-        b.Entity<Blank>().PrimitiveCollection(x => x.Options); // stored as JSON column
+        b.Entity<Blank>().PrimitiveCollection(x => x.Options); // a text[] column
         b.Entity<Attempt>().HasIndex(x => new { x.UserId, x.BlankId });
         b.Entity<SongCompletion>().HasKey(x => new { x.UserId, x.SongId });
         b.Entity<Classroom>().HasIndex(x => x.Name).IsUnique();
-        b.Entity<Classroom>().Property(x => x.Name).UseCollation("NOCASE"); // "Kelas 1A" == "kelas 1a"
+        b.Entity<Classroom>().Property(x => x.Name).UseCollation("case_insensitive");
         // deleting a class keeps its students, they just become "tanpa kelas"
         b.Entity<AppUser>().HasIndex(x => x.Uid).IsUnique();
         b.Entity<AppUser>().HasOne(x => x.Classroom).WithMany(x => x.Students).OnDelete(DeleteBehavior.SetNull);

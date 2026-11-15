@@ -1,0 +1,52 @@
+# Push a tag like v1.2.0 -> build -> upload to the server -> restart the service.
+# Needs the repo secret DEPLOY_SSH_KEY (private key whose public half is in root's authorized_keys on the server).
+name: Deploy
+
+on:
+  push:
+    tags: ['v*']
+
+concurrency: deploy
+
+env:
+  SSH: ssh -i ~/.ssh/deploy -p 8122 -o StrictHostKeyChecking=accept-new
+  SERVER: root@103.121.148.6
+  APP_DIR: /var/www/melodizh
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build backend
+        run: dotnet publish backend -c Release -r linux-x64 --self-contained -o out/backend
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm ci && npm test && npm run build && cp -r dist ../out/frontend
+
+      - name: Upload and restart
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && echo "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          # The server's DB, .env and songs are live data: never overwritten.
+          # New song files are added; songs teachers already created or re-timed on the server stay as they are.
+          rsync -az -e "$SSH" --exclude melodizh.db* --exclude .env --exclude Data/songs out/backend/ $SERVER:$APP_DIR/backend/
+          rsync -az -e "$SSH" --ignore-existing backend/Data/songs/ $SERVER:$APP_DIR/backend/Data/songs/
+          rsync -az --delete -e "$SSH" out/frontend/ $SERVER:$APP_DIR/frontend/
+          $SSH $SERVER "chown -R melodizh:melodizh $APP_DIR && systemctl restart melodizh && sleep 8 && systemctl is-active melodizh"
+
+      - name: Check the site
+        run: curl -fsS -o /dev/null https://melodizh.utpas.id/

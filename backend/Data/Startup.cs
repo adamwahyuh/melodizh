@@ -1,3 +1,4 @@
+using Melodizh.Api.Config;
 using Melodizh.Api.Controllers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -8,14 +9,23 @@ public static class Startup
 {
     record TeacherSeed(string Username, string Password, string? FullName);
 
-    // Migrate, import Data/songs/*.json, and seed the teacher accounts from appsettings "Teachers".
+    // Migrate (the Init migration adds Kelas 1-12), import the songs, and seed the teacher accounts from appsettings "Teachers".
     // Existing teachers keep their password (only the full name is synced); missing ones are created.
     public static async Task InitDatabase(this WebApplication app)
     {
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDb>();
         await db.Database.MigrateAsync();
-        await SongImporter.ImportAll(db, SongImporter.SongsDir(app.Environment.ContentRootPath));
+        var songsDir = SongImporter.SongsDir(app.Environment, app.Services.GetRequiredService<AppConfig>());
+        // a fresh SONGS_DIR (e.g. a server volume) starts with the songs that ship with the app; teacher-added ones stay
+        var bundled = Path.Combine(app.Environment.ContentRootPath, "Data", "songs");
+        if (Path.GetFullPath(songsDir) != Path.GetFullPath(bundled))
+        {
+            Directory.CreateDirectory(songsDir);
+            foreach (var f in Directory.GetFiles(bundled, "*.json"))
+                if (!File.Exists(Path.Combine(songsDir, Path.GetFileName(f)))) File.Copy(f, Path.Combine(songsDir, Path.GetFileName(f)));
+        }
+        await SongImporter.ImportAll(db, songsDir);
 
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         if (!await roles.RoleExistsAsync(Http.TeacherRole)) Check(await roles.CreateAsync(new IdentityRole(Http.TeacherRole)));

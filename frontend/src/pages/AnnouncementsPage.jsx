@@ -1,9 +1,10 @@
-import { Eye, EyeOff, Megaphone, School, Send, Trash2, Users } from 'lucide-react'
+import { Eye, EyeOff, Megaphone, PenLine, Send, Trash2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { api } from '../api'
 import { celebrate } from '../fun'
+import { classLabel } from '../lyrics'
 import Avatar from './Avatar'
 import ConfirmDialog from './ConfirmDialog'
 import Loading from './Loading'
@@ -37,7 +38,7 @@ export default function AnnouncementsPage() {
       {me.isTeacher && <NewAnnouncement onSent={load} />}
       {items.length === 0
         ? <div className="card empty"><Megaphone className="empty-icon" />Belum ada pengumuman.</div>
-        : <div className="announcements">{items.map((a) => <AnnouncementCard key={a.id} a={a} teacher={me.isTeacher} onDeleted={load} />)}</div>}
+        : <div className="card announcements">{items.map((a) => <AnnouncementCard key={a.id} a={a} teacher={me.isTeacher} onDeleted={load} />)}</div>}
     </>
   )
 }
@@ -45,19 +46,27 @@ export default function AnnouncementsPage() {
 function NewAnnouncement({ onSent }) {
   const empty = { title: '', body: '', classIds: [] }
   const [form, setForm] = useState(empty)
+  const [chooseClasses, setChooseClasses] = useState(false) // false = every class
   const [classes, setClasses] = useState([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
 
-  useEffect(() => { api('/classes').then(setClasses).catch((e) => setMessage({ error: true, text: e.message })) }, [])
+  useEffect(() => {
+    api('/classes')
+      .then((list) => setClasses(list.toSorted((x, y) => classLabel(x.name).localeCompare(classLabel(y.name), 'id', { numeric: true }))))
+      .catch((e) => setMessage({ error: true, text: e.message }))
+  }, [])
 
   const toggle = (id) => setForm({ ...form, classIds: form.classIds.includes(id) ? form.classIds.filter((x) => x !== id) : [...form.classIds, id] })
   async function submit(e) {
     e.preventDefault()
+    // an empty classIds means every class, so "Pilih kelas" needs at least one
+    if (chooseClasses && form.classIds.length === 0) return setMessage({ error: true, text: 'Pilih minimal satu kelas.' })
     setBusy(true)
     try {
-      await api('/announcements', { body: form })
+      await api('/announcements', { body: chooseClasses ? form : { ...form, classIds: [] } })
       setForm(empty)
+      setChooseClasses(false)
       setMessage({ text: 'Pengumuman terkirim!' })
       celebrate()
       onSent()
@@ -68,25 +77,32 @@ function NewAnnouncement({ onSent }) {
     }
   }
 
-  const all = form.classIds.length === 0
   return (
-    <form className="card announce-form" onSubmit={submit}>
-      <label>Judul<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={100} required placeholder="Contoh: Lagu baru minggu ini!" /></label>
-      <label>Isi pengumuman<textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} maxLength={2000} required rows={4} placeholder="Tulis pesanmu untuk murid..." /></label>
-      <fieldset className="audience">
-        <legend>Siapa yang bisa melihat?</legend>
-        <button type="button" className={`filter-chip ${all ? 'active' : ''}`} aria-pressed={all} onClick={() => setForm({ ...form, classIds: [] })}><Users size={16} /> Semua kelas</button>
-        {classes.map((c) => (
-          <button key={c.id} type="button" className={`filter-chip ${form.classIds.includes(c.id) ? 'active' : ''}`} aria-pressed={form.classIds.includes(c.id)} onClick={() => toggle(c.id)}>
-            <School size={16} /> Kelas {c.name}
-          </button>
-        ))}
-      </fieldset>
-      <div className="announce-actions">
-        <button className="btn primary" disabled={busy}><Send size={18} /> {busy ? 'Mengirim...' : 'Kirim pengumuman'}</button>
-        {message && <p className={message.error ? 'error' : 'success'} role="status">{message.text}</p>}
-      </div>
-    </form>
+    <details className="card add-song">
+      <summary><PenLine className="title-icon" /> Tulis pengumuman</summary>
+      <form className="announce-form" onSubmit={submit}>
+        <label>Judul<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={100} required placeholder="Contoh: Lagu baru minggu ini!" /></label>
+        <label>Isi pengumuman<textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} maxLength={2000} required rows={4} placeholder="Tulis pesanmu untuk murid..." /></label>
+        <fieldset className="audience">
+          <legend>Untuk siapa?</legend>
+          <div className="tabs" role="radiogroup">
+            <button type="button" role="radio" aria-checked={!chooseClasses} onClick={() => setChooseClasses(false)}>Semua kelas</button>
+            <button type="button" role="radio" aria-checked={chooseClasses} onClick={() => setChooseClasses(true)}>Pilih kelas</button>
+          </div>
+          {chooseClasses && (
+            <div className="class-checks">
+              {classes.map((c) => (
+                <label key={c.id}><input type="checkbox" checked={form.classIds.includes(c.id)} onChange={() => toggle(c.id)} /> {classLabel(c.name)}</label>
+              ))}
+            </div>
+          )}
+        </fieldset>
+        <div className="announce-actions">
+          <button className="btn primary" disabled={busy}><Send size={18} /> {busy ? 'Mengirim...' : 'Kirim pengumuman'}</button>
+          {message && <p className={message.error ? 'error' : 'success'} role="status">{message.text}</p>}
+        </div>
+      </form>
+    </details>
   )
 }
 
@@ -106,26 +122,18 @@ function AnnouncementCard({ a, teacher, onDeleted }) {
   }
 
   return (
-    <motion.article className={`card announcement ${a.isNew ? 'new' : ''}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+    <motion.article className="announcement" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
       <header>
-        <span className="announce-icon" aria-hidden><Megaphone size={22} /></span>
-        <div>
-          <h2>{a.title} {a.isNew && <span className="new-badge">Baru</span>}</h2>
-          <p className="small muted">{a.authorName} · {when(a.createdAt)}</p>
-        </div>
-      </header>
-      <p className="announce-body">{a.body}</p>
-      <div className="announce-meta">
-        {a.classNames.length === 0
-          ? <span className="audience-tag"><Users size={14} /> Semua kelas</span>
-          : a.classNames.map((n) => <span key={n} className="audience-tag"><School size={14} /> Kelas {n}</span>)}
+        <h2>{a.title} {a.isNew && <span className="new-badge">Baru</span>}</h2>
         {teacher && (
           <span className="announce-tools">
-            <button type="button" className="btn tiny" aria-expanded={!!viewers} onClick={toggleViews}><Eye size={16} /> Dilihat {a.seenCount}/{a.targetCount} murid</button>
+            <button type="button" className="btn tiny" aria-expanded={!!viewers} onClick={toggleViews}><Eye size={16} /> Dibaca {a.seenCount}/{a.targetCount}</button>
             <button type="button" className="btn tiny ghost" onClick={() => setConfirming(true)} aria-label="Hapus pengumuman"><Trash2 size={16} /></button>
           </span>
         )}
-      </div>
+      </header>
+      <p className="small muted announce-meta">{a.authorName} · {when(a.createdAt)} · {a.classNames.length ? a.classNames.map(classLabel).join(', ') : 'Semua kelas'}</p>
+      <p className="announce-body">{a.body}</p>
       {error && <p className="error" role="alert">{error}</p>}
       <AnimatePresence initial={false}>
         {viewers && (
@@ -139,7 +147,7 @@ function AnnouncementCard({ a, teacher, onDeleted }) {
                       <Avatar user={v} />
                       <b className="name">
                         <Link to={`/profile/${v.id}`}>{v.fullName}</Link>
-                        <span className="small muted class-name">{v.className ? `Kelas ${v.className}` : 'Tanpa kelas'}</span>
+                        <span className="small muted class-name">{v.className ? classLabel(v.className) : 'Tanpa kelas'}</span>
                       </b>
                       {v.lastSeenAt
                         ? <span className="seen"><Eye size={16} /> Terakhir dilihat {when(v.lastSeenAt)}</span>

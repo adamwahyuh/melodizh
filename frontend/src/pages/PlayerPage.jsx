@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Flame, HelpCircle, Home, Lightbulb, Medal, Mic, Pause, Play, RotateCcw, Zap } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Flame, HelpCircle, Home, Lightbulb, Medal, Mic, Music, Pause, Play, RotateCcw, Zap } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -9,6 +9,7 @@ import { playCorrect, playWrong } from '../sounds'
 import { YT_STATE, useYouTube } from '../useYouTube'
 import Loading from './Loading'
 import Mascot from './Mascot'
+import MascotArt from './MascotArt'
 import Stars from './Stars'
 
 function LyricText({ line, result, asking }) {
@@ -49,6 +50,7 @@ export default function PlayerPage() {
   const { id } = useParams()
   const [song, setSong] = useState(null)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState(null) // { id, error }: song `id` couldn't be loaded (ApiError)
   const [timeMs, setTimeMs] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [covered, setCovered] = useState(true)
@@ -65,7 +67,7 @@ export default function PlayerPage() {
         setSong({ ...s, lines: s.lines.map((l) => (l.blank ? { ...l, blank: { ...l.blank, options: shuffle(l.blank.options) } } : l)) })
         setStreak(s.currentStreak) // the streak carries on from earlier songs
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setLoadError({ id, error: e }))
   }, [id])
 
   const [videoRef, player] = useYouTube(song?.youtubeId, (state) => {
@@ -95,6 +97,12 @@ export default function PlayerPage() {
     // from now on this song gives no points (the server ignores repeats); a 400 means some blanks were never answered
     api(`/songs/${id}/complete`, { method: 'POST' }).then(() => setSong((s) => ({ ...s, completed: true }))).catch(() => {})
   }, [finished, id])
+  // Questions often end long before the lyrics (choruses are asked once), so also tell the server as soon as the
+  // last question is answered: the song counts as finished even if the kid leaves before the summary shows.
+  const allAnswered = !!song && song.lines.every((l) => !l.blank || answered[l.blank.id])
+  useEffect(() => {
+    if (allAnswered) api(`/songs/${id}/complete`, { method: 'POST' }).catch(() => {})
+  }, [allAnswered, id])
 
   // Hold the video while a question is on screen (also if the kid presses play on the video).
   useEffect(() => {
@@ -153,6 +161,8 @@ export default function PlayerPage() {
     player?.playVideo()
   }
 
+  // tied to the id, so following a suggested song from the error page loads that one
+  if (loadError?.id === id) return <SongUnavailable error={loadError.error} />
   if (error) return <p className="error" role="alert">{error} <Link to="/songs">Kembali</Link></p>
   if (!song) return <Loading text="Memuat lagu..." />
 
@@ -165,7 +175,7 @@ export default function PlayerPage() {
     <div className="player-page">
       <div className="player-head">
         <Link to="/songs" className="back"><ArrowLeft size={18} /> Daftar lagu</Link>
-        <h1>{song.title}</h1>
+        <h1>{song.title}<small className="song-artist">{song.artist}</small></h1>
         <AnimatePresence>
           {streak >= 2 && (
             <motion.span key={streak} className="streak" initial={{ scale: 0, rotate: -20 }} animate={{ scale: [1.6, 1], rotate: 0 }} exit={{ scale: 0 }}>
@@ -311,5 +321,47 @@ export default function PlayerPage() {
         </ol>
       </div>
     </div>
+  )
+}
+
+// Shown instead of the player when /songs/:id can't be loaded: a wrong link or a deleted song (404), or a server problem.
+function SongUnavailable({ error }) {
+  const missing = error.status === 404
+  const [others, setOthers] = useState(null)
+  useEffect(() => {
+    // something else to play right away: songs the kid hasn't finished yet
+    if (missing) api('/songs').then((list) => setOthers(list.filter((s) => !s.completed).slice(0, 3))).catch(() => {})
+  }, [missing])
+
+  return (
+    <motion.section className="card song-missing" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+      <MascotArt name="jeruk" className="song-missing-art" />
+      <h1>{missing ? 'Lagunya tidak ditemukan' : 'Lagunya belum bisa dimuat'}</h1>
+      <p className="muted">
+        {missing ? 'Mungkin lagu ini sudah dihapus gurumu, atau alamatnya salah ketik.' : error.message}
+      </p>
+      <div className="song-missing-actions">
+        {missing
+          ? <Link to="/songs" className="btn primary"><Music size={18} /> Lihat daftar lagu</Link>
+          : <button type="button" className="btn primary" onClick={() => window.location.reload()}><RotateCcw size={18} /> Coba lagi</button>}
+        <Link to={missing ? '/' : '/songs'} className="btn">{missing ? <><Home size={18} /> Ke beranda</> : <><Music size={18} /> Daftar lagu</>}</Link>
+      </div>
+      {others?.length > 0 && (
+        <div className="song-missing-others">
+          <h2>Atau nyanyikan lagu ini</h2>
+          <ul>
+            {others.map((s) => (
+              <li key={s.id}>
+                <Link to={`/songs/${s.id}`}>
+                  <img src={`https://i.ytimg.com/vi/${s.youtubeId}/mqdefault.jpg`} alt="" loading="lazy" width="96" height="54" />
+                  <span><b>{s.title}</b><small className="muted">{s.artist}</small></span>
+                  <Play size={18} className="song-missing-play" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </motion.section>
   )
 }

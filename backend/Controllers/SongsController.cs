@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Melodizh.Api.Config;
 using Melodizh.Api.Data;
 using Melodizh.Api.Dtos.Requests;
 using Melodizh.Api.Dtos.Responses;
@@ -74,7 +75,7 @@ public static class SongsController
     }
 
     // Teacher sync tool: saves line/word times back to the song's JSON file, then re-imports it.
-    public static async Task<IResult> SaveTimings(int id, TimingsRequest req, AppDb db, IWebHostEnvironment env)
+    public static async Task<IResult> SaveTimings(int id, TimingsRequest req, AppDb db, IWebHostEnvironment env, AppConfig config)
     {
         var song = await db.Songs.Include(s => s.Lines).ThenInclude(l => l.Blank).FirstOrDefaultAsync(s => s.Id == id);
         if (song is null) return NotFound("Lagu tidak ditemukan.");
@@ -90,10 +91,71 @@ public static class SongsController
             if (at < t[i] || at >= next) return Error($"Waktu kata soal di baris {i + 1} harus di antara awal baris itu dan baris berikutnya.");
         }
 
-        var path = Path.Combine(SongImporter.SongsDir(env.ContentRootPath), song.Slug + ".json");
+        var path = Path.Combine(SongImporter.SongsDir(env, config), song.Slug + ".json");
         await SongImporter.WriteTimings(path, t, w);
         try { await SongImporter.Import(db, path); }
         catch (InvalidDataException e) { return Error(e.Message); }
         return Ok("Waktu disimpan.");
+    }
+
+    // Teacher adds a song from just title/artist/YouTube link: lyrics and blanks are generated from the video's
+    // captions (SongGenerator), written to SONGS_DIR/<slug>.json like a hand-made song, then imported.
+    public static async Task<IResult> Create(CreateSongRequest req, AppDb db, IWebHostEnvironment env, AppConfig config)
+    {
+        var title = req.Title?.Trim() ?? "";
+        var artist = req.Artist?.Trim() ?? "";
+        if (title == "" || artist == "") return Error("Judul dan penyanyi wajib diisi.");
+        if (SongGenerator.YoutubeId(req.YoutubeId ?? "") is not { } youtubeId) return Error("Link atau ID video YouTube tidak dikenali.");
+        var slug = SongGenerator.Slug(title);
+        if (slug == "") return Error("Judul harus mengandung huruf atau angka.");
+        var path = Path.Combine(SongImporter.SongsDir(env, config), slug + ".json");
+        if (File.Exists(path) || await TitleTaken(db, slug)) return Error("Sudah ada lagu dengan judul itu.", 409);
+        if (await db.Songs.IgnoreQueryFilters().FirstOrDefaultAsync(s => s.YoutubeId == youtubeId) is { } same)
+            return Error(same.DeletedAt is null ? "Video ini sudah dipakai lagu lain." : $"Video ini dipakai lagu \"{same.Title}\" yang sudah dihapus.", 409);
+
+        var song = await SongGenerator.Generate(title, artist, youtubeId, req.Category?.Trim());
+        var blanks = song.Lines.Count(l => l.Blank is not null);
+        if (blanks == 0) return Error("Tidak ada kata kerja di lirik video ini yang bisa dijadikan soal.");
+        await SongImporter.Write(path, song);
+        try { await SongImporter.Import(db, path); }
+        catch (InvalidDataException e) { File.Delete(path); return Error(e.Message); }
+        var id = await db.Songs.Where(s => s.Slug == slug).Select(s => s.Id).FirstAsync();
+        return Ok(new CreatedSongResponse(id, song.Lines.Count, blanks), "Lagu ditambahkan.");
+    }
+
+    // Deleted songs count too, and a song keeps its slug (file name) after a rename, so compare titles as slugs as well.
+    static async Task<bool> TitleTaken(AppDb db, string slug, int exceptId = 0) =>
+        (await db.Songs.IgnoreQueryFilters().Where(s => s.Id != exceptId).Select(s => new { s.Slug, s.Title }).ToListAsync())
+        .Any(s => s.Slug == slug || SongGenerator.Slug(s.Title) == slug);
+
+    // Teacher edits title, artist and category. Written to the JSON file (the source of truth), then re-imported.
+    public static async Task<IResult> Update(int id, UpdateSongRequest req, AppDb db, IWebHostEnvironment env, AppConfig config)
+    {
+        var title = req.Title?.Trim() ?? "";
+        var artist = req.Artist?.Trim() ?? "";
+        var category = req.Category?.Trim();
+        if (title == "" || artist == "") return Error("Judul dan penyanyi wajib diisi.");
+        if (title.Length > 100 || artist.Length > 100 || category?.Length > 100) return Error("Judul, penyanyi, atau kategori terlalu panjang.");
+        var song = await db.Songs.FirstOrDefaultAsync(s => s.Id == id);
+        if (song is null) return NotFound("Lagu tidak ditemukan.");
+        var slug = SongGenerator.Slug(title);
+        if (slug == "") return Error("Judul harus mengandung huruf atau angka.");
+        if (await TitleTaken(db, slug, id)) return Error("Sudah ada lagu dengan judul itu.", 409);
+
+        var path = Path.Combine(SongImporter.SongsDir(env, config), song.Slug + ".json");
+        await SongImporter.WriteDetails(path, title, artist, category);
+        try { await SongImporter.Import(db, path); }
+        catch (InvalidDataException e) { return Error(e.Message); }
+        return Ok("Lagu disimpan.");
+    }
+
+    // Soft delete: the song disappears for everyone, but its file, lines and the kids' attempts (and points) stay.
+    public static async Task<IResult> Delete(int id, AppDb db)
+    {
+        var song = await db.Songs.FirstOrDefaultAsync(s => s.Id == id);
+        if (song is null) return NotFound("Lagu tidak ditemukan.");
+        song.DeletedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return Ok("Lagu dihapus.");
     }
 }

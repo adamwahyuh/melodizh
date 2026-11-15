@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { api } from '../api'
-import { TENSES, POINTS_PER_LEVEL, levelFor, nextSong, triviaOfDay } from '../lyrics'
+import { TENSES, POINTS_PER_LEVEL, levelFor, nextSong, triviaOfDay, classLabel } from '../lyrics'
 import Avatar, { MoodBadge } from './Avatar'
 import Loading from './Loading'
 import MascotArt from './MascotArt'
@@ -177,7 +177,7 @@ export default function HomePage() {
               <Megaphone size={28} className="news-icon" />
               <span>
                 <b>{news.title}{news.isNew && <span className="new-badge">Baru</span>}</b>
-                <small className="muted">{news.classNames.length ? `Kelas ${news.classNames.join(', ')}` : 'Semua kelas'}</small>
+                <small className="muted">{news.classNames.length ? news.classNames.map(classLabel).join(', ') : 'Semua kelas'}</small>
                 <small className="muted">{new Date(news.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })}</small>
               </span>
               <ChevronRight size={18} />

@@ -2,6 +2,7 @@ import { Crown, Flame, Globe, HeartHandshake, Medal, School, Users, Zap } from '
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
+import { classLabel } from '../lyrics'
 import { api } from '../api'
 import Avatar from './Avatar'
 import Loading from './Loading'
@@ -60,7 +61,7 @@ export default function RankingPage() {
       {tabs}
       {sortBar}
       <section className="page-head">
-        <h1><Crown className="title-icon" /> Peringkat {global ? 'Global' : friends ? 'Teman' : ranking.className && <>Kelas {ranking.className}</>}</h1>
+        <h1><Crown className="title-icon" /> Peringkat {global ? 'Global' : friends ? 'Teman' : ranking.className && classLabel(ranking.className)}</h1>
         <p className="muted">
           {byStreak
             ? 'Diurutkan dari rekor streak tertinggi: jawaban benar berturut-turut terbanyak, boleh lintas lagu.'
@@ -99,7 +100,7 @@ export default function RankingPage() {
               <b className="name">
                 <Link to={s.isMe ? '/profile' : `/profile/${s.id}`}>{s.fullName}</Link>
                 {s.isMe && <span className="small muted"> (kamu)</span>}
-                {wide && <span className="small muted class-name">{s.className ? `Kelas ${s.className}` : 'Tanpa kelas'}</span>}
+                {wide && <span className="small muted class-name">{s.className ? classLabel(s.className) : 'Tanpa kelas'}</span>}
               </b>
               <span className="points">{byStreak ? <><Flame size={16} /> {s.bestStreak}</> : <><Zap size={16} /> {s.points}</>}</span>
             </motion.li>

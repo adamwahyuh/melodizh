@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Bell, Crown, GraduationCap, HeartHandshake, Home, LogOut, Megaphone, Music, Search, Settings, Trophy, UserRound, Users } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Bell, Crown, GraduationCap, HeartHandshake, Home, LogOut, Megaphone, Music, Search, Settings, Radio, Trophy, UserRound, Users, Wrench } from 'lucide-react'
 import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, getToken, logout } from './api'
 import AnnouncementsPage from './pages/AnnouncementsPage'
@@ -10,7 +10,10 @@ import FloatingNotes from './pages/FloatingNotes'
 import FriendsPage from './pages/FriendsPage'
 import Avatar from './pages/Avatar'
 import Loading from './pages/Loading'
+import { connectLive } from './live'
+import LivePage from './pages/LivePage'
 import LoginPage from './pages/LoginPage'
+import MaintenancePage from './pages/MaintenancePage'
 import PlayerPage from './pages/PlayerPage'
 import ProfilePage from './pages/ProfilePage'
 import ProgressPage from './pages/ProgressPage'
@@ -31,6 +34,8 @@ function Sidebar({ me }) {
     !me?.isTeacher && ['/friends', HeartHandshake, 'Teman', me?.friendRequests, 'permintaan pertemanan baru'],
     ['/announcements', Megaphone, 'Pengumuman', me?.newAnnouncements, 'pengumuman baru'],
     me?.isTeacher && ['/students', Users, 'Murid'],
+    me?.isTeacher && ['/live', Radio, 'Pantau'],
+    me?.isTeacher && ['/maintenance', Wrench, 'Perawatan'],
     ['/profile', UserRound, 'Profil'],
     ['/settings', Settings, 'Pengaturan'],
   ].filter(Boolean)
@@ -62,9 +67,26 @@ function SongSearch() {
       navigate(q ? `/songs?q=${encodeURIComponent(q)}` : '/songs')
     }}>
       <Search size={20} aria-hidden />
-      <input name="q" type="search" placeholder="Cari lagu, tenses, atau judul..." aria-label="Cari lagu" defaultValue={params.get('q') ?? ''} key={params.get('q')} />
+      <input name="q" type="search" placeholder="Cari judul lagu..." aria-label="Cari lagu" defaultValue={params.get('q') ?? ''} key={params.get('q')} />
     </form>
   )
+}
+
+// Students tell the live socket they're online and which song is open in the player (teachers watch at /live).
+function useLivePresence(enabled) {
+  const { pathname } = useLocation()
+  const songId = Number(/^\/songs\/(\d+)$/.exec(pathname)?.[1]) || null
+  const live = useRef(null)
+  const current = useRef(songId) // re-sent after a reconnect
+  useEffect(() => {
+    if (!enabled) return
+    live.current = connectLive({ onOpen: () => live.current?.send({ songId: current.current }) })
+    return () => { live.current.close(); live.current = null }
+  }, [enabled])
+  useEffect(() => {
+    current.current = songId
+    live.current?.send({ songId })
+  }, [songId])
 }
 
 function Layout() {
@@ -74,6 +96,7 @@ function Layout() {
   const { pathname } = useLocation()
   const reloadMe = useCallback(() => api('/me').then(setMe), []) // stable, so pages can use it in effect deps
   const loggedIn = !!getToken()
+  useLivePresence(loggedIn && me?.isTeacher === false)
 
   useEffect(() => {
     if (loggedIn) api('/me').then(setMe).catch((e) => setError(e.message))
@@ -138,6 +161,8 @@ export default function App() {
           <Route path="settings" element={<SettingsPage />} />
           <Route path="students" element={<StudentsPage />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
+          <Route path="maintenance" element={<MaintenancePage />} />
+          <Route path="live" element={<LivePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -1,6 +1,7 @@
 import { Crown, Flame, Inbox, Search, Send, UserRoundSearch, Users, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
+import { classLabel } from '../lyrics'
 import { api } from '../api'
 import Avatar from './Avatar'
 import FriendButton from './FriendButton'
@@ -38,7 +39,7 @@ export default function FriendsPage() {
       <Avatar user={user} zoom />
       <b className="name">
         <Link to={`/profile/${user.id}`}>{user.fullName}</Link>
-        <span className="small muted class-name">{user.className ? `Kelas ${user.className}` : 'Tanpa kelas'}</span>
+        <span className="small muted class-name">{user.className ? classLabel(user.className) : 'Tanpa kelas'}</span>
       </b>
       <span className="points"><Zap size={16} /> {user.points}</span>
       <span className="points streak-points"><Flame size={16} /> {user.bestStreak}</span>

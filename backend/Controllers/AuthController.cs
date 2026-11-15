@@ -22,11 +22,9 @@ public static class AuthController
     {
         var users = signIn.UserManager;
         var user = await users.FindByNameAsync(req.Username?.Trim() ?? "");
-        if (user is null || !await users.CheckPasswordAsync(user, req.Password ?? ""))
+        // the wrong login page gets the same answer as a wrong password, so it doesn't tell anyone which accounts are teachers
+        if (user is null || !await users.CheckPasswordAsync(user, req.Password ?? "") || await users.IsInRoleAsync(user, TeacherRole) != teacher)
             return Error("Nama pengguna atau password salah.", 401);
-        // only after the password checked out, so this can't be used to probe which usernames are teachers
-        if (await users.IsInRoleAsync(user, TeacherRole) != teacher)
-            return Error(teacher ? "Ini akun murid. Silakan masuk lewat halaman murid." : "Ini akun guru. Silakan masuk lewat halaman guru.", 403);
 
         // Same token the bearer handler would write on SignInAsync, issued here so it fits the ApiResponse shape.
         var o = bearer.Get(IdentityConstants.BearerScheme);

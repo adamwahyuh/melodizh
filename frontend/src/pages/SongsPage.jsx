@@ -1,14 +1,17 @@
-import { CheckCircle2, ChevronLeft, ChevronRight, Music, Music4, Play, RotateCcw, Mic, Timer, Trophy } from 'lucide-react'
+import { CheckCircle2, ChevronLeft, ChevronRight, Music, Music4, Pencil, Play, RotateCcw, Mic, Search, Timer, Trash2, Trophy } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { api } from '../api'
 import { CARD_COLORS } from '../fun'
 import { TENSES, gameStats, stars } from '../lyrics'
+import AddSongForm from './AddSongForm'
+import ConfirmDialog from './ConfirmDialog'
 import Loading from './Loading'
 import Stars from './Stars'
 
 const PAGE_SIZE = 20
+const SEARCH_DELAY_MS = 300
 
 const actionLabel = (s) => (s.correctBlanks >= s.totalBlanks ? <><RotateCcw size={18} /> Main lagi</> : s.correctBlanks > 0 ? <><Play size={18} /> Lanjutkan</> : <><Mic size={18} /> Mulai</>)
 
@@ -16,20 +19,36 @@ export default function SongsPage() {
   const me = useOutletContext()
   const [songs, setSongs] = useState(null)
   const [error, setError] = useState('')
-  // category and page live in the URL, so Back from a song returns to the same page
+  const [editing, setEditing] = useState(null) // teacher: song in the edit dialog
+  const [deleting, setDeleting] = useState(null) // teacher: song in the delete dialog
+  // filters and page live in the URL, so Back from a song returns to the same page
   const [params, setParams] = useSearchParams()
   const category = params.get('kategori') ?? '' // '' = semua kategori
   const tense = params.get('tense') ?? '' // '' = semua tense
-  const q = (params.get('q') ?? '').trim().toLowerCase() // from the search box in the top bar
-  // change some of kategori / tense / page; empty values (and page 1) are left out of the URL
-  const goTo = (patch) => {
-    const next = { q: params.get('q'), kategori: category, tense, page: 1, ...patch }
-    setParams(Object.fromEntries(Object.entries(next).filter(([k, v]) => v && !(k === 'page' && v === 1)).map(([k, v]) => [k, String(v)])))
-  }
+  const artist = params.get('penyanyi') ?? ''
+  const qRaw = params.get('q') ?? '' // title search, also set by the search box in the top bar
+  const q = qRaw.trim().toLowerCase()
+  // change some filters / page; empty values (and page 1) are left out of the URL
+  const goTo = (patch) => setParams((prev) => {
+    const next = { ...Object.fromEntries(prev), page: 1, ...patch }
+    return Object.fromEntries(Object.entries(next).filter(([k, v]) => v && !(k === 'page' && v === 1)).map(([k, v]) => [k, String(v)]))
+  })
 
+  // the title box updates the URL only after typing pauses
+  const [text, setText] = useState(qRaw)
+  const [syncedQ, setSyncedQ] = useState(qRaw)
+  if (syncedQ !== qRaw) { // the URL changed (top bar search, Hapus filter, Back)
+    setSyncedQ(qRaw)
+    if (text.trim() !== qRaw.trim()) setText(qRaw)
+  }
   useEffect(() => {
-    api('/songs').then(setSongs).catch((e) => setError(e.message))
-  }, [])
+    if (text.trim() === qRaw.trim()) return
+    const id = setTimeout(() => goTo({ q: text.trim() }), SEARCH_DELAY_MS)
+    return () => clearTimeout(id)
+  }, [text]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const load = () => api('/songs').then(setSongs).catch((e) => setError(e.message))
+  useEffect(() => { load() }, [])
 
   if (error) return <p className="error" role="alert">{error}</p>
   if (!songs) return <Loading text="Memuat lagu..." />
@@ -38,8 +57,8 @@ export default function SongsPage() {
   const inCategory = (s, c) => s.category.split(',').includes(c) // a song can have several, comma-separated
   const categories = [...new Set(songs.flatMap((s) => s.category.split(',')))].sort()
   const tenses = Object.keys(TENSES).filter((t) => songs.some((s) => s.tenses.includes(t))) // in TENSES order
-  const matches = (s) => [s.title, s.artist, ...s.tenses.map((t) => TENSES[t]?.label ?? t)].some((x) => x.toLowerCase().includes(q))
-  const searched = q ? songs.filter(matches) : songs
+  const artists = [...new Set(songs.map((s) => s.artist))].sort((a, b) => a.localeCompare(b))
+  const searched = songs.filter((s) => (!q || s.title.toLowerCase().includes(q)) && (!artist || s.artist.toLowerCase().includes(artist.trim().toLowerCase())))
   const inCategoryShown = category ? searched.filter((s) => inCategory(s, category)) : searched
   const shown = tense ? inCategoryShown.filter((s) => s.tenses.includes(tense)) : inCategoryShown
   const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
@@ -57,28 +76,36 @@ export default function SongsPage() {
         <h1><Music className="title-icon" /> {q ? <>Hasil untuk &ldquo;{params.get('q').trim()}&rdquo;</> : 'Daftar Lagu'}</h1>
         <span className="small muted">{stats.songsDone} dari {songs.length} lagu tamat</span>
       </div>
-      {categories.length > 1 && (
-        <div className="class-bar" role="tablist" aria-label="Filter kategori lagu">
-          {['', ...categories].map((c) => (
-            <button key={c} type="button" role="tab" aria-selected={c === category} className={`filter-chip ${c === category ? 'active' : ''}`} onClick={() => goTo({ kategori: c })}>
-              {c || 'Semua'} <b>{c ? searched.filter((s) => inCategory(s, c)).length : searched.length}</b>
-            </button>
-          ))}
-        </div>
-      )}
-      {tenses.length > 1 && (
-        <div className="class-bar" role="tablist" aria-label="Filter tense">
-          {['', ...tenses].map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={t === tense} className={`filter-chip ${t === tense ? 'active' : ''}`} onClick={() => goTo({ tense: t })}>
-              {t && <span className={`tense-dot tense-${t}`} aria-hidden />}{t ? TENSES[t].label : 'Semua tense'} <b>{t ? inCategoryShown.filter((s) => s.tenses.includes(t)).length : inCategoryShown.length}</b>
-            </button>
-          ))}
-        </div>
-      )}
+      {me.isTeacher && <AddSongForm categories={categories} onCreated={load} />}
+      <div className="song-filters" role="search" aria-label="Filter lagu">
+        <label className="song-filter title-filter">
+          <span>Judul</span>
+          <span className="filter-input"><Search size={18} aria-hidden /><input type="search" placeholder="Cari judul lagu..." value={text} onChange={(e) => setText(e.target.value)} /></span>
+        </label>
+        <label className="song-filter">
+          <span>Penyanyi</span>
+          <input type="search" list="artist-list" placeholder="Semua penyanyi" value={artist} onChange={(e) => goTo({ penyanyi: e.target.value })} />
+          <datalist id="artist-list">{artists.map((a) => <option key={a} value={a} />)}</datalist>
+        </label>
+        <label className="song-filter">
+          <span>Kategori</span>
+          <select value={category} onChange={(e) => goTo({ kategori: e.target.value })}>
+            <option value="">Semua kategori ({searched.length})</option>
+            {categories.map((c) => <option key={c} value={c}>{c} ({searched.filter((s) => inCategory(s, c)).length})</option>)}
+          </select>
+        </label>
+        <label className="song-filter">
+          <span>Tense</span>
+          <select value={tense} onChange={(e) => goTo({ tense: e.target.value })}>
+            <option value="">Semua tense ({inCategoryShown.length})</option>
+            {tenses.map((t) => <option key={t} value={t}>{TENSES[t].label} ({inCategoryShown.filter((s) => s.tenses.includes(t)).length})</option>)}
+          </select>
+        </label>
+      </div>
       {songs.length === 0 ? (
         <div className="card empty"><Music4 className="empty-icon" />Belum ada lagu. Minta gurumu menambahkan lagu ya!</div>
       ) : shown.length === 0 ? (
-        <div className="card empty"><Music4 className="empty-icon" />Belum ada lagu dengan filter ini. <button type="button" className="btn tiny" onClick={() => goTo({ q: '', kategori: '', tense: '' })}>Hapus filter</button></div>
+        <div className="card empty"><Music4 className="empty-icon" />Belum ada lagu dengan filter ini. <button type="button" className="btn tiny" onClick={() => goTo({ q: '', penyanyi: '', kategori: '', tense: '' })}>Hapus filter</button></div>
       ) : (
         <>
         <div className="song-grid">
@@ -112,7 +139,13 @@ export default function SongsPage() {
                   <div style={{ width: `${s.totalBlanks ? (s.correctBlanks / s.totalBlanks) * 100 : 0}%` }} />
                 </div>
                 <Link to={`/songs/${s.id}`} className={`btn ${done ? '' : 'primary'}`} tabIndex={-1} aria-hidden>{actionLabel(s)}</Link>
-                {me.isTeacher && <Link to={`/songs/${s.id}/sync`} className="small teacher-link"><Timer size={16} /> Atur waktu lirik</Link>}
+                {me.isTeacher && (
+                  <div className="teacher-tools">
+                    <Link to={`/songs/${s.id}/sync`} className="small teacher-link"><Timer size={16} /> Atur waktu lirik</Link>
+                    <button type="button" className="btn tiny ghost" onClick={() => setEditing(s)} aria-label={`Edit ${s.title}`}><Pencil size={16} /></button>
+                    <button type="button" className="btn tiny ghost" onClick={() => setDeleting(s)} aria-label={`Hapus ${s.title}`}><Trash2 size={16} /></button>
+                  </div>
+                )}
               </motion.div>
             )
           })}
@@ -129,6 +162,48 @@ export default function SongsPage() {
         )}
         </>
       )}
+      {editing && <EditSongDialog song={editing} categories={categories} onSaved={load} onClose={() => setEditing(null)} />}
+      {deleting && <DeleteSongDialog song={deleting} onDeleted={load} onClose={() => setDeleting(null)} />}
     </>
+  )
+}
+
+function EditSongDialog({ song, categories, onSaved, onClose }) {
+  const [form, setForm] = useState({ title: song.title, artist: song.artist, category: song.category.split(',').join(', ') })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+  async function save() {
+    if (!form.title.trim() || !form.artist.trim()) return setError('Judul dan penyanyi wajib diisi.')
+    setBusy(true)
+    try { await api(`/songs/${song.id}`, { method: 'PUT', body: form }); onSaved(); onClose() } catch (e) { setError(e.message); setBusy(false) }
+  }
+  return (
+    <ConfirmDialog title="Edit lagu" icon={Pencil} busy={busy} confirmLabel={busy ? 'Menyimpan...' : 'Simpan'} onConfirm={save} onClose={onClose}>
+      <div className="song-edit">
+        <label>Judul<input value={form.title} onChange={set('title')} maxLength={100} required autoComplete="off" /></label>
+        <label>Penyanyi<input value={form.artist} onChange={set('artist')} maxLength={100} required autoComplete="off" /></label>
+        <label>Kategori<input value={form.category} onChange={set('category')} maxLength={100} list="edit-song-categories" autoComplete="off" />
+          <span className="small">Boleh lebih dari satu, pisahkan dengan koma</span>
+        </label>
+        <datalist id="edit-song-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+        {error && <p className="error" role="alert">{error}</p>}
+      </div>
+    </ConfirmDialog>
+  )
+}
+
+function DeleteSongDialog({ song, onDeleted, onClose }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function remove() {
+    setBusy(true)
+    try { await api(`/songs/${song.id}`, { method: 'DELETE' }); onDeleted(); onClose() } catch (e) { setError(e.message); setBusy(false) }
+  }
+  return (
+    <ConfirmDialog title="Hapus lagu?" icon={Trash2} danger busy={busy} confirmLabel="Ya, hapus" onConfirm={remove} onClose={onClose}>
+      <p><b>{song.title}</b> tidak akan muncul lagi untuk murid. Poin yang sudah mereka dapat dari lagu ini tetap tersimpan.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+    </ConfirmDialog>
   )
 }
