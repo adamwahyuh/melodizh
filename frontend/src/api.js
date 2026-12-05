@@ -5,6 +5,8 @@ const TOKEN_KEY = 'token'
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 // images in backend/Data/avatars, served without auth
 export const avatarUrl = (file) => `${API_BASE}/avatars/${encodeURIComponent(file)}`
+// GIFs in backend/Data/GuidanceAssets for the guide page, also served without auth
+export const guidanceUrl = (file) => `${API_BASE}/guidance/${encodeURIComponent(file)}`
 
 export const logout = () => localStorage.removeItem(TOKEN_KEY)
 

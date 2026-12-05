@@ -81,6 +81,10 @@ app.UseStaticFiles(new StaticFileOptions
     FileProvider = new PhysicalFileProvider(MeController.AvatarDir(app.Environment)),
     RequestPath = "/api/avatars",
 });
+// GIFs for the in-app guide (/panduan); public for the same <img> reason
+var guidanceDir = Path.Combine(app.Environment.ContentRootPath, "Data", "GuidanceAssets");
+Directory.CreateDirectory(guidanceDir);
+app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(guidanceDir), RequestPath = "/api/guidance" });
 // /api/live (LiveController): pings every 15s and drops a client that doesn't answer, so closed laptops go offline
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15), KeepAliveTimeout = TimeSpan.FromSeconds(15) });
 app.UseRateLimiter(); // after the avatars (a leaderboard loads many) and after authentication (it partitions by user)

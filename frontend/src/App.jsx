@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bell, Crown, GraduationCap, HeartHandshake, Home, LogOut, Megaphone, Music, Search, Settings, Radio, Trophy, UserRound, Users, Wrench } from 'lucide-react'
+import { Bell, BookOpen, Crown, GraduationCap, HeartHandshake, Home, LogOut, Megaphone, Music, Search, Settings, Radio, Trophy, UserRound, Users, Wrench } from 'lucide-react'
 import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, getToken, logout } from './api'
 import AnnouncementsPage from './pages/AnnouncementsPage'
@@ -8,6 +8,7 @@ import LandingPage, { Logo } from './pages/LandingPage'
 import MascotArt from './pages/MascotArt'
 import FloatingNotes from './pages/FloatingNotes'
 import FriendsPage from './pages/FriendsPage'
+import GuidePage from './pages/GuidePage'
 import Avatar from './pages/Avatar'
 import Loading from './pages/Loading'
 import { connectLive } from './live'
@@ -38,6 +39,7 @@ function Sidebar({ me }) {
     me?.isTeacher && ['/maintenance', Wrench, 'Perawatan'],
     ['/profile', UserRound, 'Profil'],
     ['/settings', Settings, 'Pengaturan'],
+    ['/panduan', BookOpen, 'Panduan'],
   ].filter(Boolean)
   return (
     <aside className="sidebar">
@@ -163,6 +165,7 @@ export default function App() {
           <Route path="announcements" element={<AnnouncementsPage />} />
           <Route path="maintenance" element={<MaintenancePage />} />
           <Route path="live" element={<LivePage />} />
+          <Route path="panduan" element={<GuidePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -1123,3 +1123,18 @@ img.avatar { object-fit: cover; background: var(--card); border: 2px solid var(-
 @media (prefers-reduced-motion: reduce) {
   .sidebar-mascot .mascot-art, .dash-hero-art { animation: none; }
 }
+
+/* ---- guide (/panduan) ---- */
+.guide-toc { margin-top: 16px; }
+.guide-toc ol { margin: 0; padding-left: 20px; columns: 2 220px; column-gap: 32px; }
+.guide-toc li { margin: 4px 0; break-inside: avoid; }
+.guide-toc a { color: var(--primary-dark); font-weight: 700; }
+.guide-section { margin-top: 16px; scroll-margin-top: 80px; }
+.guide-section h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.guide-num { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-dark); font-size: 1rem; }
+.guide-steps, .guide-tips { padding-left: 22px; line-height: 1.6; }
+.guide-steps li + li { margin-top: 4px; }
+.guide-tips { color: var(--muted); }
+.guide-gif { display: block; width: 100%; max-width: 960px; height: auto; margin: 12px 0; border-radius: 14px; border: 1px solid var(--border); }
+.guide-tenses { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.guide-tenses .chip { min-width: 150px; text-align: center; margin-right: 8px; }
