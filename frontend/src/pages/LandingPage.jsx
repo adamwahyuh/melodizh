@@ -1,9 +1,11 @@
 import { HelpCircle, Lightbulb } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { APP_NAME } from '../config'
+import { APP_NAME, APP_VERSION } from '../config'
 import { OPTION_STYLES } from '../fun'
 import { TENSES } from '../lyrics'
+import { playCorrect, playWrong } from '../sounds'
+import FloatingNotes from './FloatingNotes'
 import MascotArt from './MascotArt'
 import ThemeSwitch from './ThemeSwitch'
 
@@ -48,7 +50,7 @@ function DemoQuestion() {
           {DEMO.options.map((o, i) => {
             const style = OPTION_STYLES[i]
             return (
-              <button key={o} type="button" className={`option opt-${style.color}`} onClick={() => setGiven(o)}>
+              <button key={o} type="button" className={`option opt-${style.color}`} onClick={() => { setGiven(o); (o === DEMO.answer ? playCorrect : playWrong)() }}>
                 <style.Shape className="shape" size={18} fill="currentColor" aria-hidden /> {o}
               </button>
             )
@@ -68,16 +70,18 @@ function DemoQuestion() {
   )
 }
 
-// The page guests see at / (App.jsx Layout); logged-in users get the dashboard there instead.
-export default function LandingPage() {
+// Shared by every guest page (landing, login): one header, footer and the drifting notes behind them.
+// Section links are "/#..." so they scroll on the landing page and come back to it from the login page.
+export function GuestLayout({ children }) {
   return (
     <div className="landing">
+      <FloatingNotes />
       <header className="landing-nav">
         <Logo />
         <nav aria-label="Bagian halaman">
-          <a href="#cara-main">Cara main</a>
-          <a href="#tense">Tense</a>
-          <a href="#untuk-guru">Untuk guru</a>
+          <a href="/#cara-main">Cara main</a>
+          <a href="/#tense">Tense</a>
+          <a href="/#untuk-guru">Untuk guru</a>
         </nav>
         <div className="user">
           <ThemeSwitch />
@@ -86,60 +90,7 @@ export default function LandingPage() {
         </div>
       </header>
 
-      <main>
-        <section className="landing-hero">
-          <div className="landing-hero-text">
-            <h1>Belajar tenses bahasa Inggris sambil bernyanyi.</h1>
-            <p>Video lagu berhenti tepat sebelum kata kerja yang hilang. Kamu pilih bentuk yang benar, lalu lagunya lanjut lagi.</p>
-            <div className="row start">
-              <Link to="/login" className="btn primary big">Masuk murid</Link>
-              <Link to="/login/teacher" className="btn big">Saya guru</Link>
-            </div>
-            <p className="muted small">Akun murid dibuatkan oleh guru. Belum punya? Tanyakan ke gurumu.</p>
-          </div>
-          <div className="landing-hero-demo">
-            <MascotArt name="main" />
-            <DemoQuestion />
-          </div>
-        </section>
-
-        <section id="cara-main" className="landing-section landing-how">
-          <div>
-            <h2 className="landing-title">Cara main</h2>
-            <ol className="landing-flow">
-              <li><b>Pilih lagu.</b> Cari lewat judul, penyanyi, kategori, atau tense yang mau dilatih.</li>
-              <li><b>Dengarkan.</b> Lirik berjalan mengikuti video. Teks YouTube dimatikan supaya jawabannya tidak bocor.</li>
-              <li><b>Jawab.</b> Video berhenti sebelum kata yang hilang. Melompati video tidak bisa melewatkan soal.</li>
-              <li><b>Lihat hasilnya.</b> Setelah semua soal terjawab, muncul ringkasan lagu itu.</li>
-            </ol>
-          </div>
-          <dl className="landing-facts">
-            <div><dt>5 × streak</dt><dd>poin untuk jawaban benar pertama di setiap soal</dd></div>
-            <div><dt>200 poin</dt><dd>untuk naik satu level</dd></div>
-            <div><dt>± 100</dt><dd>lencana, dari Mudah sampai Legenda</dd></div>
-          </dl>
-        </section>
-
-        <section id="tense" className="landing-section">
-          <h2 className="landing-title">Enam tense yang dilatih</h2>
-          <p className="muted">Setiap soal menyebut tense-nya dan memberi petunjuk singkat.</p>
-          <ul className="landing-tenses">
-            {Object.entries(TENSES).map(([key, t]) => (
-              <li key={key}><span className={`chip tense-${key}`}>{t.label}</span> {t.hint}</li>
-            ))}
-          </ul>
-        </section>
-
-        <section id="untuk-guru" className="landing-section landing-teacher">
-          <MascotArt name="guru" />
-          <div>
-            <h2 className="landing-title">Untuk guru</h2>
-            <p>Murid tidak bisa mendaftar sendiri. Guru yang menyiapkan kelas, akun, dan lagunya.</p>
-            <ul>{TEACHER_TASKS.map((x) => <li key={x}>{x}</li>)}</ul>
-            <Link to="/login/teacher" className="btn">Masuk sebagai guru</Link>
-          </div>
-        </section>
-      </main>
+      <main>{children}</main>
 
       <footer className="landing-footer">
         <Logo />
@@ -148,8 +99,68 @@ export default function LandingPage() {
           <Link to="/login">Masuk murid</Link>
           <Link to="/login/teacher">Masuk guru</Link>
         </nav>
-        <small className="landing-copy muted">© {YEAR} Adam Wahyu Hariyadi. All rights reserved.</small>
+        <small className="landing-copy muted">© {YEAR} Adam Wahyu Hariyadi. All rights reserved. · {APP_NAME} {APP_VERSION}</small>
       </footer>
     </div>
+  )
+}
+
+// The page guests see at / (App.jsx Layout); logged-in users get the dashboard there instead.
+export default function LandingPage() {
+  return (
+    <GuestLayout>
+      <section className="landing-hero">
+        <div className="landing-hero-text">
+          <h1>Belajar tenses bahasa Inggris sambil bernyanyi.</h1>
+          <p>Video lagu berhenti tepat sebelum kata kerja yang hilang. Kamu pilih bentuk yang benar, lalu lagunya lanjut lagi.</p>
+          <div className="row start">
+            <Link to="/login" className="btn primary big">Masuk murid</Link>
+            <Link to="/login/teacher" className="btn big">Saya guru</Link>
+          </div>
+          <p className="muted small">Akun murid dibuatkan oleh guru. Belum punya? Tanyakan ke gurumu.</p>
+        </div>
+        <div className="landing-hero-demo">
+          <MascotArt name="main" />
+          <DemoQuestion />
+        </div>
+      </section>
+
+      <section id="cara-main" className="landing-section landing-how">
+        <div>
+          <h2 className="landing-title">Cara main</h2>
+          <ol className="landing-flow">
+            <li><b>Pilih lagu.</b> Cari lewat judul, penyanyi, kategori, atau tense yang mau dilatih.</li>
+            <li><b>Dengarkan.</b> Lirik berjalan mengikuti video. Teks YouTube dimatikan supaya jawabannya tidak bocor.</li>
+            <li><b>Jawab.</b> Video berhenti sebelum kata yang hilang. Melompati video tidak bisa melewatkan soal.</li>
+            <li><b>Lihat hasilnya.</b> Setelah semua soal terjawab, muncul ringkasan lagu itu.</li>
+          </ol>
+        </div>
+        <dl className="landing-facts">
+          <div><dt>5 × streak</dt><dd>poin untuk jawaban benar pertama di setiap soal</dd></div>
+          <div><dt>200 poin</dt><dd>untuk naik satu level</dd></div>
+          <div><dt>± 100</dt><dd>lencana, dari Mudah sampai Legenda</dd></div>
+        </dl>
+      </section>
+
+      <section id="tense" className="landing-section">
+        <h2 className="landing-title">Enam tense yang dilatih</h2>
+        <p className="muted">Setiap soal menyebut tense-nya dan memberi petunjuk singkat.</p>
+        <ul className="landing-tenses">
+          {Object.entries(TENSES).map(([key, t]) => (
+            <li key={key}><span className={`chip tense-${key}`}>{t.label}</span> {t.hint}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="untuk-guru" className="landing-section landing-teacher">
+        <MascotArt name="guru" />
+        <div>
+          <h2 className="landing-title">Untuk guru</h2>
+          <p>Murid tidak bisa mendaftar sendiri. Guru yang menyiapkan kelas, akun, dan lagunya.</p>
+          <ul>{TEACHER_TASKS.map((x) => <li key={x}>{x}</li>)}</ul>
+          <Link to="/login/teacher" className="btn">Masuk sebagai guru</Link>
+        </div>
+      </section>
+    </GuestLayout>
   )
 }

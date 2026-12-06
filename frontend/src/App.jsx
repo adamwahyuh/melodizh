@@ -5,6 +5,7 @@ import { api, getToken, logout } from './api'
 import AnnouncementsPage from './pages/AnnouncementsPage'
 import HomePage from './pages/HomePage'
 import LandingPage, { Logo } from './pages/LandingPage'
+import { APP_NAME, APP_VERSION } from './config'
 import MascotArt from './pages/MascotArt'
 import FloatingNotes from './pages/FloatingNotes'
 import FriendsPage from './pages/FriendsPage'
@@ -51,9 +52,10 @@ function Sidebar({ me }) {
           </NavLink>
         ))}
       </nav>
-      <div className="sidebar-mascot" aria-hidden>
-        <p>Small steps,<br />Big progress!</p>
+      <div className="sidebar-mascot">
+        <p aria-hidden>Small steps,<br />Big progress!</p>
         <MascotArt name="biru" />
+        <small className="sidebar-version">{APP_NAME} {APP_VERSION}</small>
       </div>
     </aside>
   )
@@ -139,6 +141,7 @@ function Layout() {
             : !me.isTeacher && !me.profileSetUp ? <ProfileForm me={ctx} setup />
             : <Outlet context={ctx} />}
         </main>
+        <small className="app-version-mobile">{APP_NAME} {APP_VERSION}</small>
       </div>
     </>
   )

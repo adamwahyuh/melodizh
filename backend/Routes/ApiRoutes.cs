@@ -11,7 +11,7 @@ public static class ApiRoutes
     public static void MapApiRoutes(this WebApplication app)
     {
         // username + password; kids don't have email and can't register themselves
-        var auth = app.MapGroup("/api/auth").WithTags("Auth").Returns<object>(400, 401);
+        var auth = app.MapGroup("/api/auth").WithTags("Auth").Returns<object>(400, 401, 429);
         auth.MapPost("/login", AuthController.Login).Returns<TokenResponse>();
         auth.MapPost("/teacher/login", AuthController.TeacherLogin).Returns<TokenResponse>();
 

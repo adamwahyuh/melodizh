@@ -237,28 +237,68 @@ button, .btn { font: inherit; cursor: pointer; }
   transform: translateY(-50%) rotate(45deg);
 }
 
-/* ---- login ---- */
-.login-page { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 16px; }
-.login-page { grid-template-columns: minmax(0, 420px); }
-.login-home { position: relative; z-index: 1; }
-.login-card { z-index: 1; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; padding: 28px; box-shadow: var(--shadow-lg); }
-.brand-title { text-align: center; font-size: 2.8rem; margin: 0; color: var(--primary); }
-.brand-title span { color: var(--reward); }
-.login-card .mascot { justify-content: center; }
-.login-card label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
-.login-card input {
-  font: inherit; font-size: 1.1rem; min-height: 52px; padding: 12px 16px; border-radius: var(--radius-sm);
-  border: 2px solid var(--border); background: var(--bg); color: var(--text);
-  transition: border-color var(--fast), box-shadow var(--fast), background var(--fast);
+/* guest pages (landing, login) let the drifting notes show a bit more; signed-in pages keep them faint */
+.landing .floating span { opacity: 0.35; }
+
+/* ---- login (LoginPage.jsx), inside GuestLayout ----
+   The fields are drawn as the game's blank (.slot): logging in is the first "fill in the gap". */
+.login-hero { padding-bottom: 96px; }
+.login-buddy { display: flex; align-items: flex-end; gap: 4px; margin-top: 8px; }
+.login-mascot { flex: none; width: 150px; height: 160px; display: flex; align-items: flex-end; }
+.login-mascot .mascot-art { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.login-bubble {
+  position: relative; margin: 0 0 70px 10px; padding: 14px 18px; max-width: 300px;
+  border-radius: 20px; background: var(--card); border: 1px solid var(--border); font-weight: 600; box-shadow: var(--shadow-sm);
 }
-.login-card input:focus { outline: none; border-color: var(--primary); background: var(--card); box-shadow: 0 0 0 4px var(--primary-soft); }
+.login-bubble::before {
+  content: ''; position: absolute; left: -9px; bottom: 18px; width: 16px; height: 16px; background: var(--card);
+  border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); transform: rotate(45deg);
+}
+
+.panel.login-form { gap: 18px; padding: 26px; align-items: stretch; border-top: 6px solid var(--primary); } /* beats .panel (defined later), which aligns items to the start */
+.login-form .small { text-align: center; }
+.login-roles { display: flex; align-self: flex-start; gap: 4px; padding: 4px; border-radius: 14px; background: var(--primary-soft); }
+.login-roles a { min-height: 40px; padding: 8px 18px; display: grid; place-items: center; border-radius: 10px; font-weight: 700; color: var(--muted); text-decoration: none; }
+.login-roles a:hover { color: var(--primary-dark); }
+.login-roles a[aria-current='page'] { background: var(--card); color: var(--primary-dark); box-shadow: var(--shadow-sm); }
+
+.login-slot { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 1.15rem; }
+.login-slot input {
+  width: 100%; min-height: 52px; padding: 10px 14px; font: inherit; font-size: 1.3rem; font-weight: 700; color: var(--primary-dark);
+  border: 0; border-bottom: 3px dashed var(--primary); border-radius: 12px 12px 0 0; background: var(--primary-soft);
+  transition: background var(--fast), border-color var(--fast);
+}
+.login-slot input:focus { outline: none; background: var(--lavender-soft); border-bottom-style: solid; box-shadow: 0 3px 0 var(--primary-dark); }
+/* a filled-in blank turns green, like a correct answer */
+.login-slot input:valid { border-bottom-color: var(--success); }
+.login-password { position: relative; display: block; }
+.login-password input { padding-right: 52px; }
+/* the real text is hidden; .pw-shapes draws one shape per character on top */
+.login-password input.masked { color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; }
+.login-password input.masked::selection { background: transparent; }
+/* auto margin keeps shapes left-aligned while they fit; once they overflow, flex-end keeps the newest in view */
+.pw-shapes { position: absolute; inset: 0 52px 3px 14px; display: flex; align-items: center; justify-content: flex-end; overflow: hidden; pointer-events: none; }
+.pw-row { flex: none; margin-right: auto; display: flex; align-items: center; gap: 5px; }
+.pw-row > span { display: grid; }
+.pw-caret { width: 2px; height: 1.4em; margin-left: 2px; border-radius: 1px; background: var(--primary-dark); animation: pw-blink 1s steps(1) infinite; }
+@keyframes pw-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pw-caret { animation: none; } }
+.login-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--primary-dark); cursor: pointer; }
+.login-eye:hover { background: var(--card); }
+.login-eye:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
+
+@media (max-width: 900px) {
+  .login-hero { padding-bottom: 48px; }
+  .login-hero .login-form { order: -1; } /* phones: the form comes first, the title and mascot below it */
+  .login-mascot { width: 100px; height: 110px; }
+  .login-bubble { margin-bottom: 40px; }
+}
 .tabs { display: flex; background: var(--primary-soft); border-radius: 999px; padding: 4px; }
 .tabs button { flex: 1; min-height: 44px; border: none; background: none; padding: 8px; border-radius: 999px; font-weight: 700; color: var(--muted); transition: background var(--normal), color var(--normal); }
 .tabs button:is([aria-selected='true'], [aria-checked='true']) { background: var(--card); color: var(--primary-dark); box-shadow: var(--shadow-sm); }
 .tabs button svg { vertical-align: -3px; }
 .ranking-tabs { max-width: 360px; margin-bottom: 16px; }
 .ranking .class-name { display: block; font-weight: 600; }
-.login-card .small { text-align: center; margin: 0; }
 
 /* ---- hero ---- */
 .hero {
@@ -577,8 +617,6 @@ button, .btn { font: inherit; cursor: pointer; }
 .song-missing-others b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .song-missing-play { color: var(--primary); flex: none; }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; box-shadow: 0 3px 0 var(--danger-dark); }
-.login-role { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; color: var(--primary-dark); background: var(--primary-soft); border-radius: 999px; padding: 8px; }
-.login-card a { display: inline-flex; align-items: center; gap: 4px; }
 .page-head p { margin: 4px 0 0; }
 
 .add-student input, .add-student select, .add-song input, .student-edit input, .student-edit select, .new-class input, .class-actions input {
@@ -880,7 +918,7 @@ img.avatar { object-fit: cover; background: var(--card); border: 2px solid var(-
 .bell:hover, .bell.active { background: var(--primary-soft); }
 .bell .count-badge { position: absolute; top: -2px; right: -4px; margin: 0; }
 
-.sidebar { position: sticky; top: 66px; align-self: start; height: calc(100vh - 66px); display: flex; flex-direction: column; gap: 16px; padding: 24px 0 16px; z-index: 1; }
+.sidebar { position: sticky; top: 66px; align-self: start; height: calc(100vh - 66px); overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 16px; padding: 24px 0 16px; z-index: 1; }
 .sidebar nav { display: flex; flex-direction: column; gap: 4px; }
 .sidebar nav a {
   display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; border-radius: 18px;
@@ -890,21 +928,34 @@ img.avatar { object-fit: cover; background: var(--card); border: 2px solid var(-
 .sidebar nav a:hover { background: var(--primary-soft); }
 .sidebar nav a.active { background: var(--lavender-soft); color: var(--primary-dark); font-weight: 700; }
 .sidebar nav .count-badge { margin-left: auto; }
+/* shrinks (the mascot first) when the teacher's longer menu leaves little room, so the version stays on screen */
 .sidebar-mascot {
-  margin-top: auto; padding: 16px 12px 0; border-radius: var(--radius); text-align: center; overflow: hidden;
+  margin-top: auto; min-height: 0; flex-shrink: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 16px 12px 0; border-radius: var(--radius); text-align: center; overflow: hidden;
   background: linear-gradient(180deg, transparent, var(--sky-soft) 40%, var(--lavender-soft));
 }
+/* phones hide the mascot card, so the version moves to the end of the page there */
+.app-version-mobile { display: none; padding: 0 0 24px; text-align: center; font-size: 0.8rem; color: var(--muted); }
+.sidebar-version { flex: none; padding: 4px 0 10px; font-size: 0.8rem; color: var(--muted); }
 .sidebar-mascot p { margin: 0 0 4px; font-weight: 700; color: var(--primary-dark); transform: rotate(-6deg); }
-.sidebar-mascot .mascot-art { width: 150px; margin: 0 auto; animation: bob 2.4s ease-in-out infinite alternate; }
+/* fixed box: the light and dark mascots have different proportions, so the card keeps one size in both themes */
+.sidebar-mascot .mascot-art { width: 150px; height: 140px; flex: 0 1 140px; min-height: 0; object-fit: contain; object-position: bottom; animation: bob 2.4s ease-in-out infinite alternate; }
 
+/* short laptop screens: tighter menu rows leave room for the mascot card under the teacher's 11 links */
+@media (min-width: 901px) and (max-height: 860px) {
+  .sidebar { gap: 10px; padding-top: 16px; }
+  .sidebar nav { gap: 2px; }
+  .sidebar nav a { min-height: 40px; padding-block: 6px; }
+}
 @media (max-width: 900px) {
   .app-shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .sidebar { position: static; height: auto; padding: 12px 0 0; }
+  .sidebar { position: static; height: auto; overflow: visible; padding: 12px 0 0; }
   /* too many links for a phone: the row scrolls sideways instead of widening the page */
   .sidebar nav { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
   .sidebar nav a { flex: none; min-height: 44px; padding: 6px 14px; border-radius: 999px; }
   .sidebar nav .count-badge { margin-left: 4px; }
   .sidebar-mascot { display: none; }
+  .app-version-mobile { display: block; }
 }
 
 /* ---- dashboard (HomePage.jsx) ---- */
@@ -1024,7 +1075,7 @@ img.avatar { object-fit: cover; background: var(--card); border: 2px solid var(-
    Reading: landing for Indonesian schoolkids and their teachers, in the app's own pastel + mascot style,
    dial ENERGY 2 / RHYTHM 2 / MOTION 1 (hover only). Focal point: the playable demo question. */
 .landing main { max-width: 1120px; }
-.landing-nav { display: flex; align-items: center; gap: 16px; max-width: 1120px; margin: 0 auto; padding: 16px; }
+.landing-nav { position: relative; z-index: 2; display: flex; align-items: center; gap: 16px; max-width: 1120px; margin: 0 auto; padding: 16px; }
 .landing-nav nav { display: flex; gap: 4px; }
 .landing-nav nav a { padding: 8px 12px; border-radius: 12px; color: var(--muted); font-weight: 600; text-decoration: none; }
 .landing-nav nav a:hover { background: var(--primary-soft); color: var(--text); }
@@ -1066,7 +1117,7 @@ img.avatar { object-fit: cover; background: var(--card); border: 2px solid var(-
 .landing-teacher > div { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .landing-teacher ul { margin: 0; padding-left: 1.2em; columns: 2 260px; column-gap: 32px; line-height: 1.7; }
 
-.landing-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; max-width: 1120px; margin: 0 auto; padding: 24px 16px 40px; border-top: 2px dashed var(--border); }
+.landing-footer { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; max-width: 1120px; margin: 0 auto; padding: 24px 16px 40px; border-top: 2px dashed var(--border); }
 .landing-footer nav { margin-left: auto; display: flex; gap: 16px; }
 .landing-copy { flex-basis: 100%; }
 
