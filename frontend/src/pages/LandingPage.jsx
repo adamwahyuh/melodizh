@@ -1,4 +1,4 @@
-import { HelpCircle, Lightbulb, Music } from 'lucide-react'
+import { HelpCircle, Lightbulb } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { APP_NAME } from '../config'
@@ -8,11 +8,13 @@ import MascotArt from './MascotArt'
 import ThemeSwitch from './ThemeSwitch'
 
 export function Logo() {
-  return <Link to="/" className="logo"><span className="logo-note"><Music size={26} strokeWidth={2.5} /></span> {APP_NAME}</Link>
+  return <Link to="/" className="logo"><span className="logo-note"><img src="/favicon.svg" alt="" width="34" height="34" /></span> {APP_NAME}</Link>
 }
 
 // A real blank from backend/Data/songs/perfect.json (line 1), so the demo is the actual game.
 const DEMO = { before: 'I', after: 'a love', answer: 'found', options: ['find', 'finds', 'found', 'finding'], tense: 'SimplePast' }
+
+const YEAR = new Date().getFullYear()
 
 const TEACHER_TASKS = [
   'Membuat kelas dan akun murid',
@@ -146,7 +148,7 @@ export default function LandingPage() {
           <Link to="/login">Masuk murid</Link>
           <Link to="/login/teacher">Masuk guru</Link>
         </nav>
-        <small className="landing-copy muted">© {new Date().getFullYear()} Adam Wahyu Hariyadi. All rights reserved.</small>
+        <small className="landing-copy muted">© {YEAR} Adam Wahyu Hariyadi. All rights reserved.</small>
       </footer>
     </div>
   )
