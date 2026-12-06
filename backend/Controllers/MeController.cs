@@ -59,18 +59,18 @@ public static class MeController
         var me = await users.GetUserAsync(user);
         if (me is null) return Unauthorized();
         var name = req.FullName?.Trim() ?? "";
-        if (name.Length is < 1 or > 60) return Error("Nama harus 1–60 karakter.");
+        if (name.Length is < 1 or > 32) return Error("Nama harus 1–32 karakter.");
         // GetFileName check stops "../" paths; the file must still be in the folder
         if (req.Avatar is { } a && (Path.GetFileName(a) != a || !File.Exists(Path.Combine(AvatarDir(env), a)))) return Error("Foto profil tidak ditemukan.");
         if (req.Mood is { } m && !Moods.Contains(m)) return Error("Mood tidak dikenal.");
         var student = !IsTeacher(user);
         if (student && req.BirthDate is null) return Error("Tanggal lahir wajib diisi.");
         if (req.BirthDate is { } b && b.Year < 1900) return Error("Tanggal lahir tidak valid.");
-        if (req.BirthDate > DateOnly.FromDateTime(DateTime.Today).AddYears(-3)) return Error("Tanggal lahir paling lambat 3 tahun yang lalu.");
+        if (req.BirthDate > DateOnly.FromDateTime(DateTime.Today).AddYears(-5)) return Error("Umur minimal 5 tahun: tanggal lahir paling lambat 5 tahun yang lalu.");
         if (student && req.Gender is null) return Error("Jenis kelamin wajib dipilih.");
         if (req.Gender is { } g && !Genders.Contains(g)) return Error("Jenis kelamin tidak dikenal.");
         var school = string.IsNullOrWhiteSpace(req.School) ? null : req.School.Trim();
-        if (school?.Length > 100) return Error("Nama sekolah maksimal 100 karakter.");
+        if (school?.Length > 50) return Error("Nama sekolah maksimal 50 karakter.");
         var email = string.IsNullOrWhiteSpace(req.Email) ? null : req.Email.Trim();
         if (email is not null && (email.Length > 256 || !new EmailAddressAttribute().IsValid(email))) return Error("Format email tidak valid.");
         me.FullName = name;

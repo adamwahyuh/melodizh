@@ -198,7 +198,7 @@ function AddStudentForm({ classes, defaultClassId, onCreated }) {
   return (
     <form className="card add-student" onSubmit={submit}>
       <h2><UserPlus className="title-icon" /> Tambah murid</h2>
-      <label>Nama lengkap<input value={form.fullName} onChange={set('fullName')} maxLength={60} required autoComplete="off" /></label>
+      <label>Nama lengkap<input value={form.fullName} onChange={set('fullName')} maxLength={32} required autoComplete="off" /></label>
       <label>
         Username
         <input value={form.username} onChange={set('username')} minLength={3} maxLength={20} pattern="[A-Za-z0-9._\-]+" title="Huruf, angka, titik, - atau _ (tanpa spasi)" required autoComplete="off" />
@@ -273,7 +273,7 @@ function StudentRow({ student, classes, className, onChanged }) {
     <motion.div layout="position" className={`student-row ${mode ? 'editing' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0 }}>
       {mode === 'edit' ? (
         <form className="student-edit" onSubmit={save}>
-          <label>Nama lengkap<input value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} maxLength={60} required autoFocus /></label>
+          <label>Nama lengkap<input value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} maxLength={32} required autoFocus /></label>
           <label>Kelas<ClassSelect classes={classes} value={form.classId} onChange={(classId) => setForm({ ...form, classId })} /></label>
           <label>Password baru<input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Kosongkan jika tetap" minLength={4} autoComplete="off" /></label>
           <div className="row-form">

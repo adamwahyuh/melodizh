@@ -8,9 +8,9 @@ const pad = (n) => String(n).padStart(2, '0')
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 const TODAY = new Date()
 
-// Latest pickable birth date: 3 years before today, Feb 29 -> Feb 28 (same as the server's AddYears(-3)).
+// Latest pickable birth date: 5 years before today (minimum age 5), Feb 29 -> Feb 28 (same as the server's AddYears(-5)).
 function latest() {
-  const y = TODAY.getFullYear() - 3, m = TODAY.getMonth() + 1
+  const y = TODAY.getFullYear() - 5, m = TODAY.getMonth() + 1
   return { y, m, d: Math.min(TODAY.getDate(), daysIn(y, m)) }
 }
 

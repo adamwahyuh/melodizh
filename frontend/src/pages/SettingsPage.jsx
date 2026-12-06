@@ -61,7 +61,7 @@ export function ProfileForm({ me, setup = false }) {
           ? <h2><PartyPopper className="title-icon" /> Halo, selamat datang! Lengkapi profilmu dulu, ya</h2>
           : <h2><UserRound className="title-icon" /> Edit profil</h2>}
         <label className="name-field"><span>Nama tampilan<span className="req" aria-hidden>*</span></span>
-          <input value={form.fullName} onChange={(e) => pick('fullName', e.target.value)} maxLength={60} required placeholder="Tulis namamu" />
+          <input value={form.fullName} onChange={(e) => pick('fullName', e.target.value)} maxLength={32} required placeholder="Tulis namamu" />
         </label>
         <div className="detail-fields">
           <BirthDatePicker value={form.birthDate} onChange={(v) => pick('birthDate', v)} required={required} />
@@ -72,7 +72,7 @@ export function ProfileForm({ me, setup = false }) {
             </select>
           </label>
           <label>Sekolah
-            <input value={form.school} onChange={(e) => pick('school', e.target.value)} maxLength={100} placeholder="Nama sekolahmu" />
+            <input value={form.school} onChange={(e) => pick('school', e.target.value)} maxLength={50} placeholder="Nama sekolahmu" />
           </label>
           <label>Email
             <input type="email" value={form.email} onChange={(e) => pick('email', e.target.value)} maxLength={256} autoComplete="email" placeholder="nama@contoh.com" />

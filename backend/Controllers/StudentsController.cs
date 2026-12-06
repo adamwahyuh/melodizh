@@ -64,7 +64,7 @@ public static class StudentsController
 
     static async Task<IResult?> CheckFields(string? fullName, int? classId, AppDb db)
     {
-        if ((fullName?.Trim().Length ?? 0) is < 1 or > 60) return Error("Nama lengkap harus 1–60 karakter.");
+        if ((fullName?.Trim().Length ?? 0) is < 1 or > 32) return Error("Nama lengkap harus 1–32 karakter.");
         if (classId is { } c && !await db.Classrooms.AnyAsync(x => x.Id == c)) return Error("Kelas tidak ditemukan.");
         return null;
     }
