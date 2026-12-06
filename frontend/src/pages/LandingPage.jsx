@@ -1,8 +1,9 @@
-import { ArrowRight, BarChart3, Brain, Check, Flame, Gamepad2, GraduationCap, Headphones, Medal, MessageCircleQuestion, Music, Star, Trophy, Users, HeartHandshake } from 'lucide-react'
-import { motion } from 'motion/react'
+import { HelpCircle, Lightbulb, Music } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { APP_NAME } from '../config'
-import FloatingNotes from './FloatingNotes'
+import { OPTION_STYLES } from '../fun'
+import { TENSES } from '../lyrics'
 import MascotArt from './MascotArt'
 import ThemeSwitch from './ThemeSwitch'
 
@@ -10,173 +11,142 @@ export function Logo() {
   return <Link to="/" className="logo"><span className="logo-note"><Music size={26} strokeWidth={2.5} /></span> {APP_NAME}</Link>
 }
 
-const PILLARS = [
-  [Headphones, 'Dengarkan', 'Putar lagu favoritmu dan ikuti liriknya.', 'c-purple'],
-  [Brain, 'Pikirkan', 'Pilih bentuk kata kerja yang tepat dan pahami cara kerja tenses.', 'c-blue'],
-  [Gamepad2, 'Mainkan', 'Jaga streak, kumpulkan poin, dan buka lencana.', 'c-pink'],
-]
-const STEPS = [
-  [Music, 'Pilih Lagu', 'Pilih lagu yang ingin kamu mainkan.'],
-  [Headphones, 'Dengar & Main', 'Dengarkan lagunya dan ikuti liriknya.'],
-  [Brain, 'Isi yang Kosong', 'Saat lagu berhenti, pilih kata kerja yang benar.'],
-  [Trophy, 'Naik Level', 'Dapat poin, jaga streak, dan buka lencana.'],
-]
-const FEATURES = [
-  [Music, 'Belajar Lewat Lagu', 'Belajar tenses dari lagu dengan lirik interaktif.', 'c-purple'],
-  [MessageCircleQuestion, 'Tantangan Interaktif', 'Video berhenti sebelum kata yang hilang, lalu kamu memilih jawabannya.', 'c-blue'],
-  [Flame, 'Sistem Streak', 'Jaga streak jawaban benarmu agar tetap semangat.', 'c-pink'],
-  [Star, 'Poin & Level', 'Dapat poin dari jawaban benar dan naik level.', 'c-yellow'],
-  [Medal, 'Lencana', 'Kumpulkan sekitar 100 lencana, dari Mudah sampai Legenda.', 'c-orange'],
-  [BarChart3, 'Pantau Progres', 'Lihat kemajuanmu untuk setiap tense.', 'c-purple'],
-  [Trophy, 'Papan Peringkat', 'Bandingkan dengan teman sekelas atau semua murid.', 'c-blue'],
-  [HeartHandshake, 'Teman', 'Cari teman, kirim permintaan, dan lihat profil mereka.', 'c-purple'],
-]
-const FOR_STUDENTS = ['Belajar lewat lagu', 'Bangun streak', 'Kumpulkan poin', 'Buka lencana', 'Bandingkan dengan teman', 'Pantau progresmu']
-const FOR_TEACHERS = ['Kelola murid dan kelas', 'Buat akun murid', 'Lihat peringkat kelas', 'Kirim pengumuman', 'Pantau progres murid', 'Atur waktu lirik lagu']
+// A real blank from backend/Data/songs/perfect.json (line 1), so the demo is the actual game.
+const DEMO = { before: 'I', after: 'a love', answer: 'found', options: ['find', 'finds', 'found', 'finding'], tense: 'SimplePast' }
 
-const rise = { initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.3 } }
+const TEACHER_TASKS = [
+  'Membuat kelas dan akun murid',
+  'Menambah lagu cukup dengan link YouTube',
+  'Mengatur waktu lirik bila video berhenti kurang pas',
+  'Mengirim pengumuman ke semua kelas atau kelas tertentu',
+  'Melihat murid yang sedang bermain, langsung saat di kelas',
+  'Melihat peringkat dan profil setiap murid',
+]
+
+function DemoQuestion() {
+  const [given, setGiven] = useState(null)
+  const right = given === DEMO.answer
+
+  return (
+    <section className="panel question landing-demo" aria-labelledby="demo-title">
+      <div className="question-head">
+        <span className={`chip tense-${DEMO.tense}`}>{TENSES[DEMO.tense].label}</span>
+        <span className="question-title" id="demo-title"><HelpCircle size={20} /> Kata apa yang hilang?</span>
+      </div>
+      <p className="q-line">
+        {DEMO.before}{' '}
+        {given === null && <span className="slot asking" aria-label="kata yang hilang">&nbsp;</span>}
+        {right && <span className="slot correct">{DEMO.answer}</span>}
+        {given !== null && !right && <span className="slot wrong"><s>{given}</s> {DEMO.answer}</span>}
+        {' '}{DEMO.after}
+      </p>
+      <p className="hint"><Lightbulb size={16} /> {TENSES[DEMO.tense].hint}</p>
+      {given === null ? (
+        <div className="options">
+          {DEMO.options.map((o, i) => {
+            const style = OPTION_STYLES[i]
+            return (
+              <button key={o} type="button" className={`option opt-${style.color}`} onClick={() => setGiven(o)}>
+                <style.Shape className="shape" size={18} fill="currentColor" aria-hidden /> {o}
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="landing-demo-result" aria-live="polite">
+          <p>{right
+            ? <><b>Benar!</b> Di dalam lagu, jawaban ini memberi 5 poin, lalu 10, 15, dan seterusnya selama kamu terus benar.</>
+            : <><b>Belum tepat.</b> Jawabannya <b>{DEMO.answer}</b>, karena kejadiannya sudah lewat. Video tetap lanjut, dan hitungan streak mulai lagi.</>}
+          </p>
+          <button type="button" className="btn tiny" onClick={() => setGiven(null)}>Coba lagi</button>
+        </div>
+      )}
+      <p className="muted small">Soal ini diambil dari lagu <i>Perfect</i> (Ed Sheeran), salah satu lagu di {APP_NAME}.</p>
+    </section>
+  )
+}
 
 // The page guests see at / (App.jsx Layout); logged-in users get the dashboard there instead.
 export default function LandingPage() {
   return (
     <div className="landing">
-      <FloatingNotes />
       <header className="landing-nav">
         <Logo />
         <nav aria-label="Bagian halaman">
-          <a href="#cara-kerja">Cara Kerja</a>
-          <a href="#fitur">Fitur</a>
-          <a href="#untuk-guru">Untuk Guru</a>
+          <a href="#cara-main">Cara main</a>
+          <a href="#tense">Tense</a>
+          <a href="#untuk-guru">Untuk guru</a>
         </nav>
         <div className="user">
           <ThemeSwitch />
-          <Link to="/login/teacher" className="btn tiny">Masuk Guru</Link>
-          <Link to="/login" className="btn tiny primary">Mulai Belajar <ArrowRight size={16} /></Link>
+          <Link to="/login/teacher" className="btn tiny">Masuk guru</Link>
+          <Link to="/login" className="btn tiny primary">Masuk murid</Link>
         </div>
       </header>
 
       <main>
         <section className="landing-hero">
-          <motion.div className="landing-hero-text" initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }}>
-            <span className="pill"><Music size={16} /> Belajar bahasa Inggris lewat musik</span>
-            <h1>Learn English.<br /><span className="sky">Sing It.</span> <span className="highlight">Play It.</span><br /><span className="highlight">Master It.</span></h1>
-            <p>{APP_NAME} membuat belajar tenses bahasa Inggris lebih mudah lewat lagu, tantangan, dan kemenangan kecil yang seru.</p>
+          <div className="landing-hero-text">
+            <h1>Belajar tenses bahasa Inggris sambil bernyanyi.</h1>
+            <p>Video lagu berhenti tepat sebelum kata kerja yang hilang. Kamu pilih bentuk yang benar, lalu lagunya lanjut lagi.</p>
             <div className="row start">
-              <Link to="/login" className="btn primary big">Mulai Belajar <ArrowRight size={20} /></Link>
-              <a href="#kenalan" className="btn big">Jelajahi {APP_NAME}</a>
+              <Link to="/login" className="btn primary big">Masuk murid</Link>
+              <Link to="/login/teacher" className="btn big">Saya guru</Link>
             </div>
-            <ul className="hero-perks">
-              <li><Music size={18} /> Belajar lewat lagu</li>
-              <li><Flame size={18} /> Bangun streak</li>
-              <li><Trophy size={18} /> Raih lencana</li>
-            </ul>
-          </motion.div>
-          <div className="hero-art" aria-hidden>
-            <motion.span className="art-a" animate={{ y: [0, -14, 0] }} transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}><MascotArt name="burger" /></motion.span>
-            <motion.span className="art-b" animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut', delay: 0.4 }}><MascotArt name="main" /></motion.span>
-            <motion.span className="art-c" animate={{ y: [0, -12, 0] }} transition={{ repeat: Infinity, duration: 3.4, ease: 'easeInOut', delay: 0.8 }}><MascotArt name="dinosaurus" /></motion.span>
+            <p className="muted small">Akun murid dibuatkan oleh guru. Belum punya? Tanyakan ke gurumu.</p>
+          </div>
+          <div className="landing-hero-demo">
+            <MascotArt name="main" />
+            <DemoQuestion />
           </div>
         </section>
 
-        <section id="kenalan" className="landing-welcome">
-          <motion.div {...rise}>
-            <h2 className="landing-title">Selamat datang di {APP_NAME}!</h2>
-            <p className="lead">Tempat latihan bahasa Inggris yang terdengar lebih seru.</p>
-            <p className="muted">{APP_NAME} membantu anak belajar tenses bahasa Inggris lewat lagu, bukan sekadar menghafal aturan. Di sini kamu mendengar, berpikir, bermain, dan berkembang dalam satu melodi.</p>
-          </motion.div>
-          <div className="pillars">
-            {PILLARS.map(([Icon, title, text, color], i) => (
-              <motion.div key={title} className={`pillar ${color}`} {...rise} transition={{ delay: i * 0.1 }}>
-                <span className="icon-bubble"><Icon /></span>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        <section id="cara-kerja" className="landing-section">
-          <h2 className="landing-title center">Bagaimana {APP_NAME} Bekerja?</h2>
-          <ol className="steps">
-            {STEPS.map(([Icon, title, text], i) => (
-              <motion.li key={title} {...rise} transition={{ delay: i * 0.1 }}>
-                <span className="step-no">{String(i + 1).padStart(2, '0')}</span>
-                <span className="icon-bubble"><Icon /></span>
-                <h3>{title}</h3>
-                <p className="muted">{text}</p>
-              </motion.li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="fitur" className="landing-section">
-          <h2 className="landing-title center">Lebih dari Sekadar Bernyanyi</h2>
-          <p className="muted center">Setiap lagu jadi tantangan bahasa Inggris kecil.</p>
-          <div className="features">
-            {FEATURES.map(([Icon, title, text, color], i) => (
-              <motion.div key={title} className={`feature ${color}`} {...rise} transition={{ delay: (i % 4) * 0.08 }}>
-                <span className="icon-dot"><Icon size={22} /></span>
-                <h3>{title}</h3>
-                <p className="muted small">{text}</p>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        <section className="landing-section experience">
-          <motion.div className="card demo-player" {...rise} aria-hidden>
-            <small className="muted">CONTOH SOAL</small>
-            <p className="q-line">I <span className="slot asking">&nbsp;</span> a love for me</p>
-            <div className="demo-options"><span>find</span><span>found</span><span>finding</span></div>
-          </motion.div>
-          <motion.div {...rise}>
-            <h2 className="landing-title">Pengalaman Bernyanyi</h2>
-            <p className="muted">Dengar. Pikir. Pilih.</p>
-            <ol className="mini-steps">
-              <li><b>Dengar</b><span className="muted small">Lagu diputar, lalu video berhenti sebelum kata yang hilang.</span></li>
-              <li><b>Pikir</b><span className="muted small">Baca petunjuknya, pahami tense-nya, lalu pilih jawaban yang tepat.</span></li>
-              <li><b>Pilih</b><span className="muted small">Jawab dan langsung dapat umpan balik yang seru!</span></li>
-            </ol>
-          </motion.div>
-        </section>
-
-        <section id="untuk-guru" className="landing-section audiences">
-          <motion.div className="card audience-card" {...rise}>
-            <MascotArt name="jeruk" />
-            <small className="muted">Untuk Murid</small>
-            <h3>Petualangan bahasa Inggrismu dimulai di sini.</h3>
-            <ul>{FOR_STUDENTS.map((x) => <li key={x}><Check size={16} /> {x}</li>)}</ul>
-            <Link to="/login" className="btn primary">Masuk Murid <ArrowRight size={18} /></Link>
-          </motion.div>
-          <motion.div className="card audience-card teacher" {...rise} transition={{ delay: 0.1 }}>
-            <MascotArt name="guru" />
-            <small className="muted">Untuk Guru</small>
-            <h3>Mengajar jadi lebih mudah untuk kelasmu.</h3>
-            <ul>{FOR_TEACHERS.map((x) => <li key={x}><Check size={16} /> {x}</li>)}</ul>
-            <Link to="/login/teacher" className="btn"><GraduationCap size={18} /> Masuk Guru</Link>
-          </motion.div>
-        </section>
-
-        <motion.section className="landing-cta" {...rise}>
-          <MascotArt name="biru" />
+        <section id="cara-main" className="landing-section landing-how">
           <div>
-            <h2>Siap membuat bahasa Inggris terdengar seru?</h2>
-            <p>Pilih lagu, mainkan tantangannya, dan biarkan bahasa Inggrismu tumbuh satu nada demi satu nada.</p>
+            <h2 className="landing-title">Cara main</h2>
+            <ol className="landing-flow">
+              <li><b>Pilih lagu.</b> Cari lewat judul, penyanyi, kategori, atau tense yang mau dilatih.</li>
+              <li><b>Dengarkan.</b> Lirik berjalan mengikuti video. Teks YouTube dimatikan supaya jawabannya tidak bocor.</li>
+              <li><b>Jawab.</b> Video berhenti sebelum kata yang hilang. Melompati video tidak bisa melewatkan soal.</li>
+              <li><b>Lihat hasilnya.</b> Setelah semua soal terjawab, muncul ringkasan lagu itu.</li>
+            </ol>
           </div>
-          <div className="row">
-            <Link to="/login" className="btn big">Mulai Belajar <Music size={20} /></Link>
-            <Link to="/login/teacher" className="btn big ghost on-dark"><Users size={20} /> Masuk Guru</Link>
+          <dl className="landing-facts">
+            <div><dt>5 × streak</dt><dd>poin untuk jawaban benar pertama di setiap soal</dd></div>
+            <div><dt>200 poin</dt><dd>untuk naik satu level</dd></div>
+            <div><dt>± 100</dt><dd>lencana, dari Mudah sampai Legenda</dd></div>
+          </dl>
+        </section>
+
+        <section id="tense" className="landing-section">
+          <h2 className="landing-title">Enam tense yang dilatih</h2>
+          <p className="muted">Setiap soal menyebut tense-nya dan memberi petunjuk singkat.</p>
+          <ul className="landing-tenses">
+            {Object.entries(TENSES).map(([key, t]) => (
+              <li key={key}><span className={`chip tense-${key}`}>{t.label}</span> {t.hint}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="untuk-guru" className="landing-section landing-teacher">
+          <MascotArt name="guru" />
+          <div>
+            <h2 className="landing-title">Untuk guru</h2>
+            <p>Murid tidak bisa mendaftar sendiri. Guru yang menyiapkan kelas, akun, dan lagunya.</p>
+            <ul>{TEACHER_TASKS.map((x) => <li key={x}>{x}</li>)}</ul>
+            <Link to="/login/teacher" className="btn">Masuk sebagai guru</Link>
           </div>
-        </motion.section>
+        </section>
       </main>
 
       <footer className="landing-footer">
         <Logo />
-        <span className="muted small">Belajar bahasa Inggris, satu lagu demi satu lagu.</span>
+        <span className="muted small">Belajar tenses bahasa Inggris, satu lagu demi satu lagu.</span>
         <nav aria-label="Tautan bawah">
-          <Link to="/login">Masuk Murid</Link>
-          <Link to="/login/teacher">Masuk Guru</Link>
+          <Link to="/login">Masuk murid</Link>
+          <Link to="/login/teacher">Masuk guru</Link>
         </nav>
+        <small className="landing-copy muted">© {new Date().getFullYear()} Adam Wahyu Hariyadi. All rights reserved.</small>
       </footer>
     </div>
   )
