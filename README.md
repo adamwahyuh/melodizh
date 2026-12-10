@@ -74,3 +74,11 @@ cd frontend && npm test     # logika lirik (node:test)
 cd backend && dotnet tool restore && dotnet ef migrations add <NamaPerubahan>
 ```
 Migrasi dijalankan otomatis saat backend start.
+
+## Lisensi
+
+Hak cipta © ADAM WAHYU HARIYADI dan Kelompok D, Universitas Utpadaka Swastika.
+
+- **Hak kekayaan intelektual**: hak cipta atas aplikasi tetap dimiliki oleh pencipta, ADAM WAHYU HARIYADI dan Kelompok D bersama Universitas Utpadaka Swastika. Pihak Kedua diberikan lisensi pakai non-eksklusif dan bebas royalti untuk menggunakan dan memelihara aplikasi.
+- **Kode sumber**: dilisensikan di bawah [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0).
+- **Dokumentasi** (`README.md`, `docs/`): dilisensikan di bawah [Creative Commons Attribution 4.0 International](LICENSE-DOCS) (CC BY 4.0).
